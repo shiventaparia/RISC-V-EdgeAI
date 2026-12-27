@@ -100,7 +100,7 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0
         run_program(0,44);
         $display("Always ready packed=%0d cycles",cycles-start_cycle);
         if (ram[4] !== 65532 || writes != 6 ||
-            (!PIPE5 && cycles-start_cycle != 36 + 4*PIPELINED_DOT4)) $fatal(1,"packed latency");
+            cycles-start_cycle != (PIPE5 ? 47 : 36 + 4*PIPELINED_DOT4)) $fatal(1,"packed latency");
         no_wait=0;
 
         // Scalar sign reduction and shift/add multiply, same input and output addresses.
@@ -127,8 +127,8 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0
         scalar_cycles = cycles - start_cycle;
         if (ram[4] !== 65532 || writes != 7) $fatal(1,"scalar signature %h",ram[4]);
         $display("KERNEL: scalar=%0d packed=%0d cycles",scalar_cycles,packed_cycles);
-        if (!PIPE5 && (scalar_cycles != 792 || packed_cycles != 60))
-            $fatal(1,"baseline cycle regression");
+        if (scalar_cycles != (PIPE5 ? 726 : 792) || packed_cycles != (PIPE5 ? 55 : 60))
+            $fatal(1,"kernel cycle regression");
 
         rom[0]=32'h00202123; // misaligned sw
         run_program(1,0);

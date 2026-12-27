@@ -1,8 +1,8 @@
 `timescale 1ns/1ps
-module har_tb #(parameter PIPE5=1);
+module har_tb #(parameter PIPE5=1, VECTORS=12);
     logic clk=0, reset=1;
     always #5 clk=~clk;
-    logic [31:0] rom[0:127], ram[0:255], tests[0:203]; // 12 x (6 inputs + 11 outputs)
+    logic [31:0] rom[0:127], ram[0:255], tests[0:17*VECTORS-1];
     wire [31:0] pc, addr, wd;
     wire [3:0] strobe;
     wire fetch, valid, halted, fault;
@@ -41,7 +41,7 @@ module har_tb #(parameter PIPE5=1);
         $readmemh({directory,"/program.hex"},rom);
         $readmemh({directory,"/data.hex"},ram);
         $readmemh({directory,"/tests.hex"},tests);
-        for (integer k=0; k<12; k=k+1) begin
+        for (integer k=0; k<VECTORS; k=k+1) begin
             reset=1;
             repeat (2) @(negedge clk);
             for (integer i=0; i<6; i=i+1) ram[i]=tests[k*17+i];
@@ -53,7 +53,8 @@ module har_tb #(parameter PIPE5=1);
                 if (^ram[i] === 1'bx || ram[i] !== tests[k*17+i])
                     $fatal(1,"vector=%d word=%d got=%h expected=%h",k,i,ram[i],tests[k*17+i]);
         end
-        $display("HAR PASS: %s pipe5=%0d, 12 vectors, all hidden bytes, scores and classes",directory,PIPE5);
+        $display("HAR PASS: %s pipe5=%0d, %0d vectors, all hidden bytes, scores and classes",
+                 directory,PIPE5,VECTORS);
         $finish;
     end
 endmodule

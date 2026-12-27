@@ -130,6 +130,7 @@ def main():
     if len(selected) != 12:
         raise ValueError("Insufficient test samples")
     write_image(args.out, layers, qx[selected].tolist())
+    write_image(args.out / "full", layers, qx.tolist())
     (args.out / "results.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf8")
     np.savez(args.out / "model.npz", mean=mean, std=std, w1=q1, w2=q2,
              b1=bias1, b2=bias2, labels=LABELS)

@@ -8,7 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install simulator
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Install simulator and synthesizer
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys
       - name: Run baseline and pipelined regressions
         run: python3 scripts/regress.py
+      - name: Check technology-independent synthesis of the five-stage core
+        run: yosys -q scripts/portable.ys

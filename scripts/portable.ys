@@ -1,0 +1,7 @@
+# Technology-independent synthesis check. No cell library or timing model.
+read_verilog -sv rtl/rv32_alu.sv rtl/rv32_decode.sv rtl/rv32_regfile.sv rtl/dot4_pipe.sv rtl/rv32_pipe5.sv
+chparam -set USE_DSP 0 rv32_pipe5
+hierarchy -check -top rv32_pipe5
+synth -top rv32_pipe5
+check -assert
+stat
