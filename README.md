@@ -1,45 +1,40 @@
 # RISC-V-EdgeAI
 
-A from-scratch educational RV32I-based soft processor with a planned INT8 inference accelerator for PYNQ-Z2.
+A small RV32I-based processor for exploring signed INT8 activity recognition on PYNQ-Z2. The current prototype runs machine code in simulation. The first acceleration experiment is a four-lane signed dot product.
 
-This is an incremental engineering project, not yet a working CPU or FPGA bitstream. The first milestone isolates the execution datapath so it can be checked before adding state and instruction decoding.
+## Reproduce the tests
 
-## Milestones
-
-| Milestone | Scope | Status |
-| --- | --- | --- |
-| M0 | RV32I integer ALU + directed verification | In review |
-| M1 | Register file, decoder, immediate generator | Planned |
-| M2 | Baseline RV32I instruction execution and memory | Planned |
-| M3 | Five-stage pipeline, forwarding, stalls and flushes | Planned |
-| M4 | INT8 dot-product/MAC acceleration and integration | Planned |
-| M5 | PYNQ-Z2 implementation, timing, resource and latency results | Planned |
-
-The initial baseline is deliberately non-pipelined. A validated reference execution path will make pipeline regressions easier to diagnose. Accelerator interface, model and lane count will be decided later using measurements.
-
-## Run the ALU test
-
-For Windows with Vivado 2022.2:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_xsim.ps1
-```
-
-If installed elsewhere, pass `-VivadoBin "C:\path\to\Vivado\bin"`.
-
-For Icarus Verilog (Linux/compatible environment):
+With Icarus Verilog in a POSIX shell, run
 
 ```sh
 mkdir -p build
-iverilog -g2012 -s rv32_alu_tb -o build/alu_sim rtl/rv32_alu.sv tb/rv32_alu_tb.sv
-vvp build/alu_sim
+iverilog -g2012 -s rv32_alu_tb -o build/alu rtl/rv32_alu.sv tb/rv32_alu_tb.sv
+vvp build/alu
+iverilog -g2012 -s core_tb -o build/core rtl/*.sv tb/core_tb.sv
+vvp build/core
+python3 scripts/gen_trace.py
+iverilog -g2012 -s trace_tb -o build/trace rtl/*.sv tb/trace_tb.sv
+vvp build/trace
+iverilog -g2012 -s bus_tb -o build/bus rtl/*.sv tb/bus_tb.sv
+vvp build/bus
 ```
 
-A simulation result is not an FPGA implementation or ISA compliance result. The ALU is only the first block.
+The Python generator supplies 4,128 deterministic instruction steps with expected PC, destination and value. The trace bench checks execution and register updates. It supplies instructions directly, so a separate program bench exercises real PC-indexed fetches, packed arithmetic, loads and stores. The bus bench holds requests pending and resets during a store. These are targeted regressions. Full architectural compliance remains open.
 
-## References
+The [architecture notes](docs/architecture.md) explain the 792 vs 60 cycle microbenchmark. Both implementations return 65,532 on eight synthetic input pairs.
 
-- [RISC-V Unprivileged ISA: RV32I](https://docs.riscv.org/reference/isa/unpriv/rv32)
-- [PYNQ-Z2 documentation](https://pynq.readthedocs.io/en/latest/)
+## Reproduce the FPGA reports
 
-See [design notes](docs/architecture.md) for the interface and open decisions.
+From a Vivado 2022.2 command shell at the repository root, run
+
+```sh
+vivado -mode batch -source scripts/implement.tcl
+```
+
+The script writes reports under build/impl. It routes once with a 10 ns target, then applies a 20 ns clock to the same routing. Its exit check covers fallback setup and hold. Inspect both timing reports and the route and DRC summaries before drawing conclusions. See [measured results](docs/implementation.md).
+
+The optional Windows XSim runner targets the ALU and core benches. Local elaboration stopped when Windows rejected Vivado's bundled MinGW GCC with an illegal system DLL relocation. Simulations were run with Icarus in CI.
+
+## Next experiment
+
+Register the DOT4 products and measure both the extra execution cycles and the change in critical path delay. Integration with the Zynq processing system, board tests and a trained activity classifier remain open.

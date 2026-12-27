@@ -1,0 +1,101 @@
+// Single-issue baseline. Both memory ports use a valid/ready handshake.
+// On a transfer edge, read data must be stable and writes commit exactly once.
+module rv32_core(
+    input logic clk, reset,
+    output logic [31:0] pc,
+    output logic fetch,
+    input logic i_ready,
+    input logic [31:0] i_data,
+    output logic d_valid,
+    output logic [31:0] d_addr, d_wdata,
+    output logic [3:0] d_wstrb,
+    input logic d_ready,
+    input logic [31:0] d_rdata,
+    output logic halted, fault
+);
+    logic executing;
+    logic [31:0] ir;
+    wire [6:0] op = ir[6:0];
+    wire [2:0] f3 = ir[14:12];
+    wire [31:0] a, b, imm, alu_y, dot_y;
+    wire [3:0] alu_op;
+    wire legal, alu_valid;
+    logic [31:0] result, next_pc;
+    logic take, bad_align;
+    wire load = op == 7'h03;
+    wire store_en = op == 7'h23;
+    wire mem = load || store_en;
+    wire stop = ir == 32'h00100073; // EBREAK ends a test program
+    wire [31:0] addr = a + imm;
+    wire [4:0] shift = {addr[1:0],3'b0};
+    wire [31:0] shifted = d_rdata >> shift;
+    wire active = executing && !halted && !reset;
+    wire done = active && legal && !bad_align && (!mem || d_ready);
+    wire we = done && !store_en && op != 7'h63 && op != 7'h0f;
+
+    rv32_regfile rf(clk, we, ir[19:15], ir[24:20], ir[11:7], result, a, b);
+    rv32_decode dec(ir, imm, alu_op, legal);
+    rv32_alu alu(a, op == 7'h13 ? imm : b, alu_op, alu_y, alu_valid);
+    dot4 dot(a, b, dot_y);
+
+    assign fetch = !executing && !halted && !reset;
+    assign d_valid = active && legal && mem && !bad_align;
+    assign d_addr = {addr[31:2],2'b00};
+    assign d_wdata = b << shift;
+    assign d_wstrb = d_valid && store_en ?
+        ((f3 == 0 ? 4'b0001 : f3 == 1 ? 4'b0011 : 4'b1111) << addr[1:0]) : 0;
+
+    always @* begin
+        case (f3)
+            0: take = a == b;
+            1: take = a != b;
+            4: take = $signed(a) < $signed(b);
+            5: take = $signed(a) >= $signed(b);
+            6: take = a < b;
+            default: take = a >= b;
+        endcase
+        next_pc = pc + 4;
+        result = alu_y;
+        case (op)
+            7'h37: result = imm;
+            7'h17: result = pc + imm;
+            7'h0b: result = dot_y;
+            7'h63: if (take) next_pc = pc + imm;
+            7'h6f, 7'h67: begin
+                result = pc + 4;
+                next_pc = op == 7'h6f ? pc + imm : (addr & 32'hfffffffe);
+            end
+            7'h03: case (f3)
+                0: result = {{24{shifted[7]}},shifted[7:0]};
+                1: result = {{16{shifted[15]}},shifted[15:0]};
+                4: result = {24'b0,shifted[7:0]};
+                5: result = {16'b0,shifted[15:0]};
+                default: result = shifted;
+            endcase
+            default: result = alu_y;
+        endcase
+        bad_align = next_pc[1:0] != 0 ||
+            (mem && ((f3[1:0] == 1 && addr[0]) || (f3 == 2 && addr[1:0] != 0)));
+    end
+
+    always_ff @(posedge clk) begin
+        if (reset) begin
+            pc <= 0;
+            executing <= 0;
+            halted <= 0;
+            fault <= 0;
+            ir <= 0;
+        end else if (fetch && i_ready) begin
+            ir <= i_data;
+            executing <= 1;
+        end else if (active) begin
+            if (!legal || bad_align) begin
+                halted <= 1;
+                fault <= !stop;
+            end else if (done) begin
+                pc <= next_pc;
+                executing <= 0;
+            end
+        end
+    end
+endmodule
