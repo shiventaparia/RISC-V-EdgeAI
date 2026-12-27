@@ -43,7 +43,27 @@ module rv32_core #(
     wire done = active && legal && !bad_align && (!mem || d_ready) && dot_ready;
     wire we = done && !store_en && op != 7'h63 && op != 7'h0f;
 
-    rv32_regfile rf(clk, we, ir[19:15], ir[24:20], ir[11:7], result, a, b);
+    // With no overlapping instructions, the register file is idle during fetch.
+    // Use the returning instruction's indices and latch the reads on acceptance.
+    // This takes distributed RAM and x0 masking off all execute paths.
+    wire [31:0] rf_a, rf_b;
+    wire [4:0] rs1 = PIPELINED_DOT4 ? i_data[19:15] : ir[19:15];
+    wire [4:0] rs2 = PIPELINED_DOT4 ? i_data[24:20] : ir[24:20];
+    rv32_regfile rf(clk, we, rs1, rs2, ir[11:7], result, rf_a, rf_b);
+    if (PIPELINED_DOT4) begin : operands
+        logic [31:0] a_q, b_q;
+        always_ff @(posedge clk) begin
+            if (fetch && i_ready) begin
+                a_q <= rf_a;
+                b_q <= rf_b;
+            end
+        end
+        assign a = a_q;
+        assign b = b_q;
+    end else begin : async_read
+        assign a = rf_a;
+        assign b = rf_b;
+    end
     rv32_decode dec(ir, imm, alu_op, decoded);
     rv32_alu alu(a, op == 7'h13 ? imm : b, alu_op, alu_y, alu_valid);
     if (PIPELINED_DOT4) begin : pipelined
@@ -98,7 +118,7 @@ module rv32_core #(
             7'h37: result = imm;
             7'h17: result = pc + imm;
             7'h0b: result = dot_y;
-            7'h73: result = counter_value;
+            7'h73: result = PERF_COUNTERS ? counter_value : alu_y;
             7'h63: if (take) next_pc = pc + imm;
             7'h6f, 7'h67: begin
                 result = pc + 4;
@@ -113,7 +133,11 @@ module rv32_core #(
             endcase
             default: result = alu_y;
         endcase
-        bad_align = next_pc[1:0] != 0 ||
+        // PC is word aligned on every successful transfer. Only a taken
+        // redirect can violate that invariant. JALR clears bit zero.
+        bad_align = (PIPELINED_DOT4 ?
+            (((op == 7'h6f || (op == 7'h63 && take)) && imm[1]) ||
+             (op == 7'h67 && addr[1])) : next_pc[1:0] != 0) ||
             (mem && ((f3[1:0] == 1 && addr[0]) || (f3 == 2 && addr[1:0] != 0)));
     end
 

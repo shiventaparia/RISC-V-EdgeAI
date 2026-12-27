@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module bus_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0);
+module bus_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0);
     logic clk=0, reset=1, ready=0, accept=0;
     logic [31:0] insn=0, data=0;
     wire [31:0] pc, addr, wd;
@@ -7,7 +7,7 @@ module bus_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0);
     wire fetch, valid, halted, fault;
     integer stores=0;
     always #5 clk=~clk;
-    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP))
+    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP), .PERF_COUNTERS(PERF_COUNTERS))
         dut(clk,reset,pc,fetch,ready,insn,valid,addr,wd,strobe,accept,data,halted,fault);
     always @(posedge clk) if (valid && accept && |strobe) stores <= stores+1;
 

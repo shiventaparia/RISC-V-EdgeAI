@@ -24,7 +24,8 @@ if __name__ == "__main__":
     simulate("rv32_alu_tb")
     simulate("dot4_pipe_tb")
     simulate("perf_tb")
-    for mode, pipe, dsp in [("baseline", 0, 0), ("lut", 1, 0), ("dsp", 1, 1)]:
+    for mode in ("baseline", "lut", "dsp", "perf"):
         print(f"Testing {mode}", flush=True)
         for bench in ("core_tb", "trace_tb", "bus_tb"):
-            simulate(bench, PIPELINED_DOT4=pipe, USE_DSP=dsp)
+            simulate(bench, PIPELINED_DOT4=int(mode != "baseline"),
+                     USE_DSP=int(mode in ("dsp", "perf")), PERF_COUNTERS=int(mode == "perf"))

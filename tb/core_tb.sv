@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0);
+module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0);
     logic clk = 0, reset = 1;
     always #5 clk = ~clk;
     integer start_cycle, packed_cycles, scalar_cycles;
@@ -11,7 +11,7 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0);
     logic no_wait=0;
     wire ir_ready = no_wait || (cycles - start_cycle) % 3 != 0;
     wire ready = no_wait || (cycles - start_cycle) % 4 == 0;
-    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP))
+    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP), .PERF_COUNTERS(PERF_COUNTERS))
         dut(clk, reset, pc, fetch, ir_ready, rom[pc[6:2]],
         valid, addr, wd, strobe, ready, ram[addr[6:2]], halted, fault);
 
