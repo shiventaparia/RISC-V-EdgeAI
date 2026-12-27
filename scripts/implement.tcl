@@ -30,7 +30,11 @@ set_output_delay 2 -clock cpu [all_outputs]
 report_utilization -file [file join $out synth.rpt]
 opt_design
 place_design
+if {$config eq "lut"} {phys_opt_design -directive AggressiveExplore}
 route_design
+if {$config eq "lut" && [get_property SLACK [get_timing_paths -delay_type max]] < 0} {
+    phys_opt_design -directive AggressiveExplore
+}
 report_route_status -file [file join $out route.rpt]
 report_utilization -file [file join $out utilization.rpt]
 report_timing_summary -delay_type min_max -report_unconstrained -file [file join $out timing.rpt]
