@@ -12,11 +12,11 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True, timeout=60)
 
 
-def simulate(top, **params):
+def simulate(top, *plusargs, **params):
     output = f"build/{top}"
     overrides = [f"-P{top}.{name}={value}" for name, value in params.items()]
     run("iverilog", "-g2012", "-s", top, *overrides, "-o", output, *RTL, f"tb/{top}.sv")
-    run("vvp", output)
+    run("vvp", output, *plusargs)
 
 
 if __name__ == "__main__":
@@ -32,3 +32,8 @@ if __name__ == "__main__":
     print("Testing pipe5", flush=True)
     simulate("core_tb", PIPE5=1, USE_DSP=1)
     simulate("pipe5_tb")
+    run(sys.executable, "scripts/har_image.py")
+    for mode in (0, 1):
+        simulate("har_tb", PIPE5=mode)
+        if "--bandx" in sys.argv:
+            simulate("har_tb", "+IMAGE=build/bandx", PIPE5=mode)
