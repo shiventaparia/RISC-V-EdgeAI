@@ -1,45 +1,23 @@
 # RISC-V-EdgeAI
 
-A from-scratch educational RV32I-based soft processor with a planned INT8 inference accelerator for PYNQ-Z2.
+A small RV32I-based processor for exploring signed INT8 activity recognition on PYNQ-Z2. The current prototype runs machine code in simulation. The first acceleration experiment is a four-lane signed dot product.
 
-This is an incremental engineering project, not yet a working CPU or FPGA bitstream. The first milestone isolates the execution datapath so it can be checked before adding state and instruction decoding.
+## Reproduce the tests
 
-## Milestones
-
-| Milestone | Scope | Status |
-| --- | --- | --- |
-| M0 | RV32I integer ALU + directed verification | In review |
-| M1 | Register file, decoder, immediate generator | Planned |
-| M2 | Baseline RV32I instruction execution and memory | Planned |
-| M3 | Five-stage pipeline, forwarding, stalls and flushes | Planned |
-| M4 | INT8 dot-product/MAC acceleration and integration | Planned |
-| M5 | PYNQ-Z2 implementation, timing, resource and latency results | Planned |
-
-The initial baseline is deliberately non-pipelined. A validated reference execution path will make pipeline regressions easier to diagnose. Accelerator interface, model and lane count will be decided later using measurements.
-
-## Run the ALU test
-
-For Windows with Vivado 2022.2:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_xsim.ps1
-```
-
-If installed elsewhere, pass `-VivadoBin "C:\path\to\Vivado\bin"`.
-
-For Icarus Verilog (Linux/compatible environment):
+With Icarus Verilog in a POSIX shell, run
 
 ```sh
 mkdir -p build
-iverilog -g2012 -s rv32_alu_tb -o build/alu_sim rtl/rv32_alu.sv tb/rv32_alu_tb.sv
-vvp build/alu_sim
+iverilog -g2012 -s rv32_alu_tb -o build/alu rtl/rv32_alu.sv tb/rv32_alu_tb.sv
+vvp build/alu
+iverilog -g2012 -s core_tb -o build/core rtl/*.sv tb/core_tb.sv
+vvp build/core
 ```
 
-A simulation result is not an FPGA implementation or ISA compliance result. The ALU is only the first block.
+The Windows XSim script covers only the ALU. Its launcher remains unverified locally.
 
-## References
+The core test uses synthetic operands, instruction and data wait states, and a bounded timeout. It writes a result of 65532 to byte address 16. See [architecture and review exercise](docs/architecture.md).
 
-- [RISC-V Unprivileged ISA: RV32I](https://docs.riscv.org/reference/isa/unpriv/rv32)
-- [PYNQ-Z2 documentation](https://pynq.readthedocs.io/en/latest/)
+## Remaining work
 
-See [design notes](docs/architecture.md) for the interface and open decisions.
+Extend the scalar comparison to a full classifier, validate more instructions against an independent ISA model, synthesize for PYNQ-Z2, and measure timing and utilization. Pipeline changes will follow the baseline measurements. Training and deploying a classifier require labeled data. No FPGA results, ISA compliance or inference speedup are claimed.

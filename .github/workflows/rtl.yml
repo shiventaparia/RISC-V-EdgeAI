@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   alu:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +15,7 @@ jobs:
           mkdir -p build
           iverilog -g2012 -s rv32_alu_tb -o build/alu_sim rtl/rv32_alu.sv tb/rv32_alu_tb.sv
           vvp build/alu_sim
+      - name: Run core and signed dot product tests
+        run: |
+          iverilog -g2012 -Wall -s core_tb -o build/core rtl/*.sv tb/core_tb.sv
+          vvp build/core
