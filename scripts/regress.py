@@ -23,6 +23,7 @@ if __name__ == "__main__":
     run(sys.executable, "scripts/gen_trace.py")
     simulate("rv32_alu_tb")
     simulate("dot4_pipe_tb")
+    simulate("perf_tb")
     for mode, pipe, dsp in [("baseline", 0, 0), ("lut", 1, 0), ("dsp", 1, 1)]:
         print(f"Testing {mode}", flush=True)
         for bench in ("core_tb", "trace_tb", "bus_tb"):

@@ -5,13 +5,14 @@ set options {}
 set expected_dsp 0
 switch -- $config {
     baseline {set out [file join $root build impl]}
-    lut - dsp {
+    lut - dsp - perf {
         set out [file join $root build impl-$config]
-        set dsp [expr {$config eq "dsp"}]
+        set dsp [expr {$config ne "lut"}]
         set expected_dsp [expr {4 * $dsp}]
         set options [list -generic PIPELINED_DOT4=1 -generic USE_DSP=$dsp]
+        if {$config eq "perf"} {lappend options -generic PERF_COUNTERS=1}
     }
-    default {error "Expected baseline, lut or dsp"}
+    default {error "Expected baseline, lut, dsp or perf"}
 }
 file mkdir $out
 set_param general.maxThreads 2

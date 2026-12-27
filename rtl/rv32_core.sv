@@ -2,7 +2,8 @@
 // On a transfer edge, read data must be stable and writes commit exactly once.
 module rv32_core #(
     parameter bit PIPELINED_DOT4 = 0,
-    parameter bit USE_DSP = 0
+    parameter bit USE_DSP = 0,
+    parameter bit PERF_COUNTERS = 0
 ) (
     input logic clk, reset,
     output logic [31:0] pc,
@@ -22,7 +23,12 @@ module rv32_core #(
     wire [2:0] f3 = ir[14:12];
     wire [31:0] a, b, imm, alu_y, dot_y;
     wire [3:0] alu_op;
-    wire legal, alu_valid;
+    wire decoded, alu_valid;
+    wire [31:0] counter_value;
+    // CSRRS rd, 0xcc0..0xcc5, x0 only. All writes and other SYSTEM ops fault.
+    wire read_counter = PERF_COUNTERS && op == 7'h73 && ir[19:12] == 8'h02 &&
+                        ir[31:23] == 9'h198 && ir[22:20] < 6;
+    wire legal = decoded || read_counter;
     logic [31:0] result, next_pc;
     logic take, bad_align;
     wire load = op == 7'h03;
@@ -38,7 +44,7 @@ module rv32_core #(
     wire we = done && !store_en && op != 7'h63 && op != 7'h0f;
 
     rv32_regfile rf(clk, we, ir[19:15], ir[24:20], ir[11:7], result, a, b);
-    rv32_decode dec(ir, imm, alu_op, legal);
+    rv32_decode dec(ir, imm, alu_op, decoded);
     rv32_alu alu(a, op == 7'h13 ? imm : b, alu_op, alu_y, alu_valid);
     if (PIPELINED_DOT4) begin : pipelined
         // Keep ir, PC and destination stable from issue until writeback.
@@ -57,6 +63,17 @@ module rv32_core #(
     end else begin : baseline
         dot4 dot(a, b, dot_y);
         assign dot_ready = 1;
+    end
+
+    if (PERF_COUNTERS) begin : perf
+        rv32_perf counters(
+            .clk(clk), .reset(reset), .halted(halted),
+            .retire(done), .retire_dot(done && op == 7'h0b),
+            .fetch_wait(fetch && !i_ready), .data_wait(d_valid && !d_ready),
+            .dot_wait(active && legal && !dot_ready),
+            .index(ir[22:20]), .value(counter_value));
+    end else begin : no_perf
+        assign counter_value = 0;
     end
 
     assign fetch = !executing && !halted && !reset;
@@ -81,6 +98,7 @@ module rv32_core #(
             7'h37: result = imm;
             7'h17: result = pc + imm;
             7'h0b: result = dot_y;
+            7'h73: result = counter_value;
             7'h63: if (take) next_pc = pc + imm;
             7'h6f, 7'h67: begin
                 result = pc + 4;
