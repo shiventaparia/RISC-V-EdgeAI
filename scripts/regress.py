@@ -6,17 +6,18 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 RTL = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "rtl").glob("*.sv"))
+RTL.append("fpga/har_system.sv")
 
 
-def run(*args):
-    subprocess.run(args, cwd=ROOT, check=True, timeout=60)
+def run(*args, cwd=ROOT):
+    subprocess.run(args, cwd=cwd, check=True, timeout=60)
 
 
-def simulate(top, *plusargs, **params):
+def simulate(top, *plusargs, cwd=ROOT, **params):
     output = f"build/{top}"
     overrides = [f"-P{top}.{name}={value}" for name, value in params.items()]
     run("iverilog", "-g2012", "-s", top, *overrides, "-o", output, *RTL, f"tb/{top}.sv")
-    run("vvp", output, *plusargs)
+    run("vvp", ROOT / output, *plusargs, cwd=cwd)
 
 
 if __name__ == "__main__":
@@ -37,3 +38,6 @@ if __name__ == "__main__":
         simulate("har_tb", PIPE5=mode)
         if "--bandx" in sys.argv:
             simulate("har_tb", "+IMAGE=build/bandx", PIPE5=mode)
+    simulate("har_system_tb", cwd=ROOT / "build/fixture")
+    if "--bandx" in sys.argv:
+        simulate("har_system_tb", cwd=ROOT / "build/bandx")
