@@ -2,6 +2,7 @@ set root [file normalize [file join [file dirname [info script]] ..]]
 set config [lindex $argv 0]
 if {$config eq ""} {set config baseline}
 set options {}
+set top rv32_core
 set expected_dsp 0
 switch -- $config {
     baseline {set out [file join $root build impl]}
@@ -12,12 +13,17 @@ switch -- $config {
         set options [list -generic PIPELINED_DOT4=1 -generic USE_DSP=$dsp]
         if {$config eq "perf"} {lappend options -generic PERF_COUNTERS=1}
     }
-    default {error "Expected baseline, lut, dsp or perf"}
+    pipe5 {
+        set out [file join $root build impl-pipe5]
+        set top rv32_pipe5
+        set expected_dsp 4
+    }
+    default {error "Expected baseline, lut, dsp, perf or pipe5"}
 }
 file mkdir $out
 set_param general.maxThreads 2
 read_verilog -sv [glob [file join $root rtl *.sv]]
-synth_design -top rv32_core -part xc7z020clg400-1 -mode out_of_context {*}$options
+synth_design -top $top -part xc7z020clg400-1 -mode out_of_context {*}$options
 create_clock -name cpu -period 10.000 [get_ports clk]
 set_input_delay 2 -clock cpu [get_ports {reset i_ready i_data* d_ready d_rdata*}]
 set_output_delay 2 -clock cpu [all_outputs]

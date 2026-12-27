@@ -29,3 +29,6 @@ if __name__ == "__main__":
         for bench in ("core_tb", "trace_tb", "bus_tb"):
             simulate(bench, PIPELINED_DOT4=int(mode != "baseline"),
                      USE_DSP=int(mode in ("dsp", "perf")), PERF_COUNTERS=int(mode == "perf"))
+    print("Testing pipe5", flush=True)
+    simulate("core_tb", PIPE5=1, USE_DSP=1)
+    simulate("pipe5_tb")
