@@ -24,3 +24,7 @@ jobs:
           python3 scripts/gen_trace.py
           iverilog -g2012 -Wall -s trace_tb -o build/trace rtl/*.sv tb/trace_tb.sv
           vvp build/trace
+      - name: Check memory stalls and reset
+        run: |
+          iverilog -g2012 -Wall -s bus_tb -o build/bus rtl/*.sv tb/bus_tb.sv
+          vvp build/bus
