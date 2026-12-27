@@ -10,21 +10,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install simulator
         run: sudo apt-get update && sudo apt-get install -y iverilog
-      - name: Compile and run directed ALU tests
-        run: |
-          mkdir -p build
-          iverilog -g2012 -s rv32_alu_tb -o build/alu_sim rtl/rv32_alu.sv tb/rv32_alu_tb.sv
-          vvp build/alu_sim
-      - name: Run core and signed dot product tests
-        run: |
-          iverilog -g2012 -Wall -s core_tb -o build/core rtl/*.sv tb/core_tb.sv
-          vvp build/core
-      - name: Compare execution with Python expectations
-        run: |
-          python3 scripts/gen_trace.py
-          iverilog -g2012 -Wall -s trace_tb -o build/trace rtl/*.sv tb/trace_tb.sv
-          vvp build/trace
-      - name: Check memory stalls and reset
-        run: |
-          iverilog -g2012 -Wall -s bus_tb -o build/bus rtl/*.sv tb/bus_tb.sv
-          vvp build/bus
+      - name: Run baseline and pipelined regressions
+        run: python3 scripts/regress.py

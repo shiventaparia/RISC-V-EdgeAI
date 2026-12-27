@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module core_tb;
+module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0);
     logic clk = 0, reset = 1;
     always #5 clk = ~clk;
     integer start_cycle, packed_cycles, scalar_cycles;
@@ -8,9 +8,11 @@ module core_tb;
     wire [31:0] pc, addr, wd;
     wire fetch, valid, halted, fault;
     wire [3:0] strobe;
-    wire ir_ready = (cycles - start_cycle) % 3 != 0;
-    wire ready = (cycles - start_cycle) % 4 == 0;
-    rv32_core dut(clk, reset, pc, fetch, ir_ready, rom[pc[6:2]],
+    logic no_wait=0;
+    wire ir_ready = no_wait || (cycles - start_cycle) % 3 != 0;
+    wire ready = no_wait || (cycles - start_cycle) % 4 == 0;
+    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP))
+        dut(clk, reset, pc, fetch, ir_ready, rom[pc[6:2]],
         valid, addr, wd, strobe, ready, ram[addr[6:2]], halted, fault);
 
     always @(posedge clk) begin
@@ -86,6 +88,14 @@ module core_tb;
         run_program(0,44);
         packed_cycles = cycles - start_cycle;
         if (ram[4] !== 65532 || writes != 5) $fatal(1,"packed replay");
+        // A fixed ready schedule can hide the additional execution clocks.
+        no_wait=1;
+        ram[4]=0;
+        run_program(0,44);
+        $display("Always ready packed=%0d cycles",cycles-start_cycle);
+        if (ram[4] !== 65532 || writes != 6 ||
+            cycles-start_cycle != 36 + 4*PIPELINED_DOT4) $fatal(1,"packed latency");
+        no_wait=0;
 
         // Scalar sign reduction and shift/add multiply, same input and output addresses.
         rom[0]=32'h00000f93; // li x31,0
@@ -109,8 +119,10 @@ module core_tb;
         ram[4]=0;
         run_program(0,68);
         scalar_cycles = cycles - start_cycle;
-        if (ram[4] !== 65532 || writes != 6) $fatal(1,"scalar signature %h",ram[4]);
+        if (ram[4] !== 65532 || writes != 7) $fatal(1,"scalar signature %h",ram[4]);
         $display("KERNEL: scalar=%0d packed=%0d cycles",scalar_cycles,packed_cycles);
+        if (scalar_cycles != 792 || packed_cycles != 60)
+            $fatal(1,"baseline cycle regression");
 
         rom[0]=32'h00202123; // misaligned sw
         run_program(1,0);
@@ -120,7 +132,7 @@ module core_tb;
         run_program(1,0);
         rom[0]=32'h00000073; // ECALL
         run_program(1,0);
-        if (writes != 6) $fatal(1,"unexpected store");
+        if (writes != 7) $fatal(1,"unexpected store");
         $display("PASS: DOT4 vectors, packed program, four fault cases");
         $finish;
     end

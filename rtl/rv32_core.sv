@@ -1,6 +1,9 @@
 // Single-issue baseline. Both memory ports use a valid/ready handshake.
 // On a transfer edge, read data must be stable and writes commit exactly once.
-module rv32_core(
+module rv32_core #(
+    parameter bit PIPELINED_DOT4 = 0,
+    parameter bit USE_DSP = 0
+) (
     input logic clk, reset,
     output logic [31:0] pc,
     output logic fetch,
@@ -30,13 +33,31 @@ module rv32_core(
     wire [4:0] shift = {addr[1:0],3'b0};
     wire [31:0] shifted = d_rdata >> shift;
     wire active = executing && !halted && !reset;
-    wire done = active && legal && !bad_align && (!mem || d_ready);
+    wire dot_ready;
+    wire done = active && legal && !bad_align && (!mem || d_ready) && dot_ready;
     wire we = done && !store_en && op != 7'h63 && op != 7'h0f;
 
     rv32_regfile rf(clk, we, ir[19:15], ir[24:20], ir[11:7], result, a, b);
     rv32_decode dec(ir, imm, alu_op, legal);
     rv32_alu alu(a, op == 7'h13 ? imm : b, alu_op, alu_y, alu_valid);
-    dot4 dot(a, b, dot_y);
+    if (PIPELINED_DOT4) begin : pipelined
+        // Keep ir, PC and destination stable from issue until writeback.
+        logic pending;
+        wire is_dot = op == 7'h0b;
+        wire issue = active && legal && is_dot && !pending;
+        wire valid;
+        dot4_pipe #(.USE_DSP(USE_DSP)) dot(
+            .clk(clk), .reset(reset), .in_valid(issue), .a(a), .b(b),
+            .out_valid(valid), .y(dot_y));
+        always_ff @(posedge clk) begin
+            if (reset || valid) pending <= 0;
+            else if (issue) pending <= 1;
+        end
+        assign dot_ready = !is_dot || valid;
+    end else begin : baseline
+        dot4 dot(a, b, dot_y);
+        assign dot_ready = 1;
+    end
 
     assign fetch = !executing && !halted && !reset;
     assign d_valid = active && legal && mem && !bad_align;
