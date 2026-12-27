@@ -1,0 +1,16 @@
+name: RTL smoke tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  alu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install simulator
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Compile and run directed ALU tests
+        run: |
+          mkdir -p build
+          iverilog -g2012 -s rv32_alu_tb -o build/alu_sim rtl/rv32_alu.sv tb/rv32_alu_tb.sv
+          vvp build/alu_sim
