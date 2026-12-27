@@ -17,3 +17,7 @@ Trace instructions at PCs 16 through 36 in [the program](../tb/core_tb.sv). In t
 Start with six-axis MPU6050 windows for activity recognition. Keep real recordings out of Git. Split by recording session before windowing and fit quantization scales on training data only. Compare bit-exact scalar RV32I and DOT4 outputs on identical packed inputs, including packing and memory costs. Measure elapsed cycles and post-route clock frequency before reporting speedup.
 
 [RISC-V RV32I specification](https://docs.riscv.org/reference/isa/unpriv/rv32)
+
+## Microbenchmark
+
+The testbench replays the packed loop ending at PC 44 and executes a scalar shift/add loop ending at PC 68. Both read the same eight signed byte pairs and write one result. Counts include fetch stalls, data stalls and EBREAK. The scalar loop exits early based on the multiplier. The periodic memory stalls start in the same phase for each program. These counts describe one synthetic example only.

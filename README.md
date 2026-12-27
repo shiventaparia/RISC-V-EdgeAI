@@ -20,4 +20,4 @@ The core test uses synthetic operands, instruction and data wait states, and a b
 
 ## Remaining work
 
-Compare with scalar software, validate more instructions against an independent ISA model, synthesize for PYNQ-Z2, and measure timing and utilization. Pipeline changes will follow the baseline measurements. Training and deploying a classifier require labeled data. No FPGA results, ISA compliance or inference speedup are claimed.
+Extend the scalar comparison to a full classifier, validate more instructions against an independent ISA model, synthesize for PYNQ-Z2, and measure timing and utilization. Pipeline changes will follow the baseline measurements. Training and deploying a classifier require labeled data. No FPGA results, ISA compliance or inference speedup are claimed.
