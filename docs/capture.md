@@ -1,5 +1,7 @@
 # Capturing motion for a separate validation set
 
+For direct PYNQ-Z2 acquisition, use the [Pmod B sensor guide](live-imu.md). Leave the ESP32 disconnected on that bus. This separate logger uses a different gyroscope range and outputs degrees/s.
+
 The [ESP32 sketch](../sensor/edgeai_imu/edgeai_imu.ino) is a companion tool for collecting recordings. It expects one MPU6050 at address 0x68 on GPIO21 (SDA) and GPIO22 (SCL). It does not modify any existing Arduino project. No captured data or personal media belongs in Git.
 
 ## Verify the source

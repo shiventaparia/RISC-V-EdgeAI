@@ -1,6 +1,8 @@
 # RISC-V-EdgeAI
 
-A SystemVerilog RV32I-based CPU with a signed four-lane INT8 dot product. A five-stage implementation runs a six-activity classifier on prerecorded MPU6050 features. The PYNQ-Z2 replay design has a routed 100 MHz bitstream. Physical operation and live sensor input remain unverified.
+A SystemVerilog RV32I-based CPU with a signed four-lane INT8 dot product. The PYNQ-Z2 design reads an MPU6050, extracts 24 INT8 features from each 40-sample window and runs a six-activity classifier on a five-stage CPU. Both the live design and an independent sensor diagnostic have routed 100 MHz bitstreams. Physical operation and live accuracy remain unverified.
+
+Start with the [wiring, LED guide and validation results](docs/live-imu.md). The hardware extractor reproduced every feature byte on 1,248 windows reconstructed from the recorded dataset. Sensor sampling and board operation still need hardware checks.
 
 The [inference experiment](docs/inference.md) reduces mean classifier latency from 2,445.65 to 1,291.85 simulated cycles over 1,248 windows. It combines register reuse, overlapping DOT4 execution and a faster instruction ROM. The [board self-test](docs/inference.md#board-self-test) checks twelve windows against the integer reference in firmware.
 
@@ -19,12 +21,14 @@ The INT8 model classified 976 of 1,248 held-out windows correctly. The five-stag
 
 ## Reproduce the tests
 
-With Python 3, Icarus Verilog and Yosys, run the same tests as CI.
+With Python 3, NumPy, Icarus Verilog and Yosys, run the same tests as CI.
 
 ```sh
 python3 scripts/regress.py
 python3 scripts/profile_har.py fixture
+python3 scripts/live_imu.py fixture --simulate
 yosys -c scripts/check_overlap.tcl
+yosys -c scripts/check_i2c.tcl
 yosys -q scripts/portable.ys
 ```
 
@@ -46,4 +50,4 @@ The optional Windows XSim runner targets the ALU and core benches. Local elabora
 
 ## Remaining engineering work
 
-Verify the replay image on a physical board. The [ESP32 capture tools](docs/capture.md) support collecting new labeled recordings for calibration. Connecting live acquisition to the CPU and validating feature preparation remain open. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.
+Verify the replay, sensor and live images on a physical board. The [ESP32 capture tools](docs/capture.md) support collecting new labeled recordings for calibration. Confirm sensor orientation, offsets and sampling on hardware. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.

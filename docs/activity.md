@@ -1,6 +1,6 @@
 # Activity recognition with signed DOT4
 
-This page describes the original model and firmware. The [inference measurements](inference.md) use the same weights, preprocessing, split and output semantics with an optional faster instruction schedule.
+This page describes the original model and firmware. The [inference measurements](inference.md) use the same weights, preprocessing, split and output semantics with an optional faster instruction schedule. The [live build](live-imu.md) implements acquisition and feature extraction in hardware.
 
 The demo classifies a prerecorded motion window. Python converts samples to 24 signed bytes. RV32 machine code computes both dense layers, clips the hidden activations, writes all six scores and selects the first maximum. No host code computes the answer for the CPU. The testbench compares the CPU's stores to a separate Python reference.
 
@@ -52,7 +52,7 @@ The five-stage RTL matched all 16 hidden bytes, six scores and the predicted cla
 | 64–67 | Winning class |
 | 68–635 | Hidden then output neurons, each with a bias followed by packed weights |
 
-The model file `build/bandx/model.npz` contains the training normalization constants, quantized weights, biases and class order. Prediction quality on a different sensor, sampling schedule or body position remains unmeasured. Live use requires acquisition, unit and orientation calibration, feature extraction and a host input path. The current build replays a fixed input.
+The model file `build/bandx/model.npz` contains the training normalization constants, quantized weights, biases and class order. Prediction quality on a different sensor, sampling schedule or body position remains unmeasured. The original replay uses a fixed input.
 
 ## Attribution
 

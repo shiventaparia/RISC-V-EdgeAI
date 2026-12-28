@@ -1,6 +1,6 @@
 # PYNQ-Z2 original recorded-window replay
 
-For the optimized replay and the 12-window firmware diagnostic, see the [new builds](inference.md#board-self-test). This page preserves the original build and its measurements.
+For the optimized replay and the 12-window firmware diagnostic, see the [replay builds](inference.md#board-self-test). For sensor input and hardware feature extraction, see the [live builds](live-imu.md). This page preserves the original build and its measurements.
 
 This PL-only build runs the five-stage CPU from a 128-word instruction ROM, with a 256-word data RAM and a trained INT8 model. The memory interface acknowledges each request on the cycle following issue. The bitstream contains a single prerecorded feature vector. It does not connect to a live sensor, configure the Zynq processing system or require an operating system.
 
