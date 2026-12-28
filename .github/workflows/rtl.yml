@@ -18,7 +18,9 @@ jobs:
         run: python3 scripts/profile_har.py fixture
       - name: Check sensor schema, zero-BRAM extractor, repeated CPU runs and I2C fault recovery
         run: make live
-      - name: Prove DOT4 control alignment, I2C timeout and DOT4 equivalence
+      - name: Run MMIO SoC IRQ, UART TX and Zicntr test
+        run: make soc
+      - name: Prove DOT4 control alignment, I2C timeout, DOT4 equivalence and WP486 packing
         run: make formal
       - name: Check technology-independent synthesis of the five-stage core
         run: make portable
@@ -35,3 +37,20 @@ jobs:
           name: verilator-coverage
           path: build/coverage/
           if-no-files-found: ignore
+
+  c-firmware:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RISC-V GCC and Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf iverilog make python3
+      - name: Build C firmware with DOT4 inline asm intrinsic
+        run: make -C fw
+      - name: Run compiled C firmware ELF on edgeai_soc
+        run: |
+          mkdir -p build/soc
+          cp fw/build/har.hex build/soc/soc_prog.hex
+          python3 -c 'import pathlib; pathlib.Path("build/soc/soc_data.hex").write_text("00000000\n"*1024)'
+          iverilog -g2012 -s soc_tb -o build/soc_c_tb rtl/*.sv fpga/edgeai_soc.sv tb/soc_tb.sv
+          vvp build/soc_c_tb
