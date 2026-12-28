@@ -2,7 +2,7 @@
 
 A SystemVerilog RV32I-based CPU with a signed four-lane INT8 dot product. The PYNQ-Z2 design reads an MPU6050, extracts 24 INT8 features from each 40-sample window and runs a six-activity classifier on a five-stage CPU. Both the live design and an independent sensor diagnostic have routed 100 MHz bitstreams. Physical operation and live accuracy remain unverified.
 
-Start with the [wiring, LED guide and validation results](docs/live-imu.md). The hardware extractor reproduced every feature byte on 1,248 windows reconstructed from the recorded dataset. Sensor sampling and board operation still need hardware checks.
+Start with the [wiring, LED guide and validation results](docs/live-imu.md). For the zero-BRAM quantizer, differential/formal/coverage/mutation suite, WP486 dual-neuron DSP, MMIO SoC, C toolchain, `chipflow` ASIC workflow, ML rigor plots and waveforms, see [engineering upgrades](docs/upgrades.md). The hardware extractor reproduced every feature byte on 1,248 windows reconstructed from the recorded dataset. Sensor sampling and board operation still need hardware checks.
 
 The [inference experiment](docs/inference.md) reduces mean classifier latency from 2,445.65 to 1,291.85 simulated cycles over 1,248 windows. It combines register reuse, overlapping DOT4 execution and a faster instruction ROM. The [board self-test](docs/inference.md#board-self-test) checks twelve windows against the integer reference in firmware.
 

@@ -30,6 +30,8 @@ jobs:
           make coverage
       - name: Verify mutation suite kills all injected bugs
         run: make mutate
+      - name: Check metrics ledger and SVG artifacts
+        run: make metrics
       - name: Upload coverage summary
         if: always()
         uses: actions/upload-artifact@v4

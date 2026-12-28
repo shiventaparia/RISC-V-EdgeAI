@@ -15,6 +15,11 @@ module rv32_pipe5 #(
     input logic d_ready,
     input logic [31:0] d_rdata,
     output logic halted, fault
+`ifdef RVFI
+    ,output logic rvfi_valid,
+    output logic [4:0] rvfi_rd_addr,
+    output logic [31:0] rvfi_rd_wdata
+`endif
 );
     logic id_v, ex_v, mem_v, wb_v;
     logic [31:0] id_pc, id_ir, ex_pc, ex_ir, ex_a, ex_b, ex_imm;
@@ -223,4 +228,9 @@ module rv32_pipe5 #(
                          (OVERLAP_DOT4 && mem_dot) ? dot_y : mem_result;
         end
     end
+`ifdef RVFI
+    assign rvfi_valid = !reset && wb_v;
+    assign rvfi_rd_addr = (!reset && wb_write) ? wb_rd : 5'd0;
+    assign rvfi_rd_wdata = (rvfi_rd_addr == 5'd0) ? 32'd0 : wb_result;
+`endif
 endmodule

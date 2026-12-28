@@ -5,7 +5,7 @@ YOSYS ?= yosys
 
 RTL := $(sort $(wildcard rtl/*.sv))
 
-.PHONY: all regress diff profile live soc formal lint coverage mutate portable ci clean
+.PHONY: all regress diff profile live soc formal lint coverage mutate portable metrics ci clean
 
 all: ci
 
@@ -52,7 +52,10 @@ mutate:
 portable:
 	$(YOSYS) -q scripts/portable.ys
 
-ci: regress diff profile live soc formal lint coverage mutate portable
+metrics:
+	$(PYTHON) scripts/check_metrics.py
+
+ci: regress diff profile live soc formal lint coverage mutate portable metrics
 
 clean:
 	rm -rf build
