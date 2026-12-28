@@ -126,9 +126,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset", choices=["fixture", "bandx"])
     parser.add_argument("--simulate", action="store_true")
+    parser.add_argument("--nominal", action="store_true",
+                        help="Also simulate startup and two polls at hardware clock ratios")
     args = parser.parse_args()
     directory, count = prepare(args.dataset)
-    if args.simulate:
+    if args.simulate or args.nominal:
         from regress import simulate
-        for top in ("imu_features_tb", "live_classifier_tb"):
+        for top in ("imu_features_tb", "live_classifier_tb", "live_system_tb"):
             simulate(top, cwd=directory, VECTORS=count, timeout=600)
+        if args.nominal:
+            simulate("live_system_tb", cwd=directory, VECTORS=count, NOMINAL=1, timeout=1200)
