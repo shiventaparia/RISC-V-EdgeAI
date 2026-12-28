@@ -18,5 +18,7 @@ jobs:
         run: /usr/bin/python3 scripts/live_imu.py fixture --simulate
       - name: Prove DOT4 control alignment under arbitrary stalls and reset
         run: yosys -c scripts/check_overlap.tcl
+      - name: Prove I2C timeout countdown and bus release under arbitrary inputs
+        run: yosys -c scripts/check_i2c.tcl
       - name: Check technology-independent synthesis of the five-stage core
         run: yosys -q scripts/portable.ys

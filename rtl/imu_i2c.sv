@@ -163,4 +163,38 @@ module imu_i2c #(
             endcase
         end
     end
+
+`ifdef FORMAL
+    // Ranking argument for the hardware parameters. An arbitrary bus may
+    // prevent progress through SAMPLE, but can never postpone the timeout.
+    logic past_valid = 0;
+    always_ff @(posedge clk) begin
+        past_valid <= 1;
+        if (past_valid) begin
+            assert(state <= RE_GUARD);
+            assert(divider < QUARTER);
+            if (state != IDLE) begin
+                assert(budget <= TIMEOUT);
+                assert(phase <= READ && bit_no <= 8);
+            end
+            if (state == STOP_HIGH || state == RELEASE || state == CHECK)
+                assert(!scl_low);
+            if (state == CHECK || state == IDLE) assert(!sda_low && !scl_low);
+            if (done) assert(state == IDLE);
+            if ($past(reset)) assert(state == IDLE && !done);
+            else if ($past(state == IDLE)) begin
+                assert(!done);
+                if ($past(start)) assert(state == FREE && budget == TIMEOUT && divider == 0);
+                else assert(state == IDLE);
+            end else begin
+                assert(done == (state == IDLE));
+                if ($past(divider != QUARTER-1)) begin
+                    assert(!done && budget == $past(budget));
+                    assert(divider == $past(divider) + 1'b1);
+                end else if ($past(budget == 0)) assert(done && failed);
+                else if (!done) assert(divider == 0 && budget + 1'b1 == $past(budget));
+            end
+        end
+    end
+`endif
 endmodule

@@ -99,6 +99,8 @@ def recorded():
           f"{np.count_nonzero(original != expected)} changed feature bytes, "
           f"{np.count_nonzero(before != predictions)} changed predictions, "
           f"{sum(predictions == truth)}/{len(raw)} correct")
+    np.testing.assert_array_equal(original, expected)
+    np.testing.assert_array_equal(before, predictions)
     return raw, mean, std, layers
 
 
@@ -109,6 +111,10 @@ def prepare(dataset):
     cuts = table(mean, std)
     check_table(raw, cuts, expected)
     write_image(out, layers, expected.tolist())
+    if dataset == "bandx":
+        prior = ROOT / "build/bandx/full/tests.hex"
+        if (out / "tests.hex").read_text().split() != prior.read_text().split():
+            raise ValueError("Raw live reference differs from the original full replay")
     # Live hardware starts with an empty scratch region, never a test input.
     data = (out / "data.hex").read_text().splitlines()
     (out / "data.hex").write_text("00000000\n"*17 + "\n".join(data[17:])+"\n", encoding="ascii")
