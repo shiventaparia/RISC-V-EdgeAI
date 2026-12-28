@@ -1,5 +1,7 @@
 # Activity recognition with signed DOT4
 
+This page describes the original model and firmware. The [inference measurements](inference.md) use the same weights, preprocessing, split and output semantics with an optional faster instruction schedule.
+
 The demo classifies a prerecorded motion window. Python converts samples to 24 signed bytes. RV32 machine code computes both dense layers, clips the hidden activations, writes all six scores and selects the first maximum. No host code computes the answer for the CPU. The testbench compares the CPU's stores to a separate Python reference.
 
 ## Reproduce the experiment
