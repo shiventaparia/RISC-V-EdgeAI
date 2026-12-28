@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Feed one instruction per trace row. The Python model supplies the next PC
 // and architectural write. The existing program bench covers memory traffic.
-module trace_tb;
+module trace_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0);
     logic clk=0, reset=1, ready=0;
     always #5 clk = ~clk;
     logic [31:0] word, expected_pc, expected_data;
@@ -10,7 +10,8 @@ module trace_tb;
     wire [31:0] pc;
     wire fetch, mem, halted, fault;
     integer fd, count=0, fields;
-    rv32_core dut(.clk(clk), .reset(reset), .pc(pc), .fetch(fetch),
+    rv32_core #(.PIPELINED_DOT4(PIPELINED_DOT4), .USE_DSP(USE_DSP), .PERF_COUNTERS(PERF_COUNTERS))
+        dut(.clk(clk), .reset(reset), .pc(pc), .fetch(fetch),
         .i_ready(ready), .i_data(word), .d_valid(mem), .d_ready(1'b0),
         .d_rdata(32'd0), .halted(halted), .fault(fault),
         .d_addr(), .d_wdata(), .d_wstrb());

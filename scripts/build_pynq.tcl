@@ -1,0 +1,32 @@
+# Build a volatile PL image only. Never connect to a hardware target here.
+set root [file normalize [file join [file dirname [info script]] ..]]
+set image [lindex $argv 0]
+if {$image eq ""} {set image bandx}
+if {$image ni {fixture bandx}} {error "Expected bandx or fixture"}
+set src [file join $root build $image]
+set out [file join $root build pynq-$image]
+file mkdir $out
+foreach item {program.hex data.hex} {
+    if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}
+    file copy -force [file join $src $item] [file join $out $item]
+}
+cd $out
+set_param general.maxThreads 4
+read_verilog -sv [glob [file join $root rtl *.sv]]
+read_verilog -sv [glob [file join $root fpga *.sv]]
+read_xdc [file join $root fpga pynq_z2.xdc]
+synth_design -top pynq_z2 -part xc7z020clg400-1
+opt_design
+place_design
+phys_opt_design
+route_design
+report_route_status -file route.rpt
+report_utilization -file utilization.rpt
+report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt
+report_drc -file drc.rpt
+report_clocks -file clocks.rpt
+set setup [get_property SLACK [get_timing_paths -delay_type max]]
+set hold [get_property SLACK [get_timing_paths -delay_type min]]
+puts "PYNQ $image WNS=$setup WHS=$hold"
+if {$setup eq "" || $hold eq "" || $setup < 0 || $hold < 0} {error "PYNQ timing failed"}
+write_bitstream -force [file join $out har.bit]

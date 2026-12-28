@@ -1,40 +1,44 @@
 # RISC-V-EdgeAI
 
-A small RV32I-based processor for exploring signed INT8 activity recognition on PYNQ-Z2. The current prototype runs machine code in simulation. The first acceleration experiment is a four-lane signed dot product.
+A SystemVerilog RV32I-based CPU with a signed four-lane INT8 dot product. A five-stage implementation runs a six-activity classifier on prerecorded MPU6050 features. The PYNQ-Z2 replay design has a routed 100 MHz bitstream. Physical operation and live sensor input remain unverified.
+
+## What was measured
+
+| CPU | Scalar cycles | DOT4 cycles | DOT4 cycles with always-ready memory |
+| --- | ---: | ---: | ---: |
+| Original fetch/execute core | 792 | 60 | 36 |
+| Fetch/execute with pipelined DOT4 | 792 | 60 | 40 |
+| Five-stage core | 726 | 55 | 47 |
+
+The first two counts include periodic memory stalls. Every run uses eight synthetic byte pairs and produces 65,532. These are simulator cycle counts for a data-dependent microbenchmark. They do not measure classifier latency. See [architecture and counters](docs/architecture.md) and [routed timing](docs/timing.md).
+
+The INT8 model classified 976 of 1,248 held-out windows correctly. The five-stage RTL matched its integer reference on all 1,248, including the incorrectly classified windows. See the [subject split, confusion matrix and firmware](docs/activity.md). The [PYNQ-Z2 demo](docs/pynq.md) replays one of these windows.
 
 ## Reproduce the tests
 
-With Icarus Verilog in a POSIX shell, run
+With Python 3 and Icarus Verilog, run the same tests as CI. Yosys runs a separate technology-independent synthesis check.
 
 ```sh
-mkdir -p build
-iverilog -g2012 -s rv32_alu_tb -o build/alu rtl/rv32_alu.sv tb/rv32_alu_tb.sv
-vvp build/alu
-iverilog -g2012 -s core_tb -o build/core rtl/*.sv tb/core_tb.sv
-vvp build/core
-python3 scripts/gen_trace.py
-iverilog -g2012 -s trace_tb -o build/trace rtl/*.sv tb/trace_tb.sv
-vvp build/trace
-iverilog -g2012 -s bus_tb -o build/bus rtl/*.sv tb/bus_tb.sv
-vvp build/bus
+python3 scripts/regress.py
+yosys -q scripts/portable.ys
 ```
 
 The Python generator supplies 4,128 deterministic instruction steps with expected PC, destination and value. The trace bench checks execution and register updates. It supplies instructions directly, so a separate program bench exercises real PC-indexed fetches, packed arithmetic, loads and stores. The bus bench holds requests pending and resets during a store. These are targeted regressions. Full architectural compliance remains open.
 
-The [architecture notes](docs/architecture.md) explain the 792 vs 60 cycle microbenchmark. Both implementations return 65,532 on eight synthetic input pairs.
+CI also checks signed extremes, dependent DOT4 operations, cancellation on reset, counter reads, firmware with synthetic weights and the replay memory interface. To run the recorded-data regression locally follow [these instructions](docs/activity.md). No raw data or generated images are tracked.
 
 ## Reproduce the FPGA reports
 
 From a Vivado 2022.2 command shell at the repository root, run
 
 ```sh
-vivado -mode batch -source scripts/implement.tcl
+vivado -mode batch -source scripts/implement.tcl -tclargs pipe5
 ```
 
-The script writes reports under build/impl. It routes once with a 10 ns target, then applies a 20 ns clock to the same routing. Its exit check covers fallback setup and hold. Inspect both timing reports and the route and DRC summaries before drawing conclusions. See [measured results](docs/implementation.md).
+Choose `baseline`, `lut`, `dsp`, `perf` or `pipe5`. Reports go under `build/impl` for baseline or `build/impl-<mode>` otherwise. Each run checks DSP count and rechecks the same routing at 50 MHz. All new modes require nonnegative setup and hold slack at 100 MHz. The [original baseline report](docs/implementation.md) and [verified source tree](https://github.com/shiventaparia/RISC-V-EdgeAI/tree/5de7ad66dd9cc5818dcdd645f3ac691095620652) remain available.
 
 The optional Windows XSim runner targets the ALU and core benches. Local elaboration stopped when Windows rejected Vivado's bundled MinGW GCC with an illegal system DLL relocation. Simulations were run with Icarus in CI.
 
-## Next experiment
+## Remaining engineering work
 
-Register the DOT4 products and measure both the extra execution cycles and the change in critical path delay. Integration with the Zynq processing system, board tests and a trained activity classifier remain open.
+Verify the replay image on a physical board. The [ESP32 capture tools](docs/capture.md) support collecting new labeled recordings for calibration. Connecting live acquisition to the CPU and validating feature preparation remain open. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.

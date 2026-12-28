@@ -1,0 +1,147 @@
+Vivado 2022.2 / xc7z020clg400-1 / post-route report excerpts
+Whitespace normalized. Timing columns in printed order
+WNS TNS setup_failing setup_total WHS THS hold_failing hold_total WPWS TPWS pulse_failing pulse_total
+
+5de7ad6 baseline
+timing  -5.184 -425.034 208 893 0.230 0.000 0 893 3.750 0.000 0 155
+timing  Source: ir_reg[17]/C
+timing  Destination: rf/regs_reg_r1_0_31_18_23/RAMC/I
+timing  Data Path Delay: 14.925ns (logic 5.804ns (38.887%) route 9.121ns (61.113%))
+timing_50  cpu 4.816 0.000 0 893 0.230 0.000 0 893 8.750 0.000 0 155
+utilization  | Slice LUTs | 1382 | 0 | 0 | 53200 | 2.60 |
+utilization  | Slice Registers | 67 | 0 | 0 | 106400 | 0.06 |
+utilization  | DSPs | 0 | 0 | 0 | 220 | 0.00 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1500 :
+route  # of fully routed nets............. : 1500 :
+route  # of nets with routing errors.......... : 0 :
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+dfc3194 dsp before capture
+timing  -2.836 -51.265 138 1101 0.123 0.000 0 1101 3.750 0.000 0 162
+timing  Source: ir_reg[16]/C
+timing  Destination: d_wstrb[0]
+timing  Data Path Delay: 9.828ns (logic 2.843ns (28.929%) route 6.985ns (71.071%))
+timing_50  cpu 7.164 0.000 0 1101 0.123 0.000 0 1101 8.750 0.000 0 162
+utilization  | Slice LUTs | 1011 | 0 | 0 | 53200 | 1.90 |
+utilization  | Slice Registers | 70 | 0 | 0 | 106400 | 0.07 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1230 :
+route  # of fully routed nets............. : 1230 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+dfcdcf7 lut before physical optimization
+timing  -0.349 -1.356 6 1285 0.073 0.000 0 1285 3.750 0.000 0 350
+timing  Source: operands.a_q_reg[14]/C
+timing  Destination: d_wstrb[2]
+timing  Data Path Delay: 7.341ns (logic 2.472ns (33.675%) route 4.869ns (66.325%))
+timing_50  cpu 9.651 0.000 0 1285 0.073 0.000 0 1285 8.750 0.000 0 350
+utilization  | Slice LUTs | 1154 | 0 | 0 | 53200 | 2.17 |
+utilization  | Slice Registers | 262 | 0 | 0 | 106400 | 0.25 |
+utilization  | DSPs | 0 | 0 | 0 | 220 | 0.00 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1439 :
+route  # of fully routed nets............. : 1439 :
+route  # of nets with routing errors.......... : 0 :
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+24f86f0 lut
+timing  0.063 0.000 0 1285 0.093 0.000 0 1285 3.750 0.000 0 350
+timing  Source: ir_reg[0]/C
+timing  Destination: d_wstrb[2]
+timing  Data Path Delay: 6.928ns (logic 2.051ns (29.603%) route 4.877ns (70.397%))
+timing_50  cpu 10.063 0.000 0 1285 0.093 0.000 0 1285 8.750 0.000 0 350
+utilization  | Slice LUTs | 1154 | 0 | 0 | 53200 | 2.17 |
+utilization  | Slice Registers | 262 | 0 | 0 | 106400 | 0.25 |
+utilization  | DSPs | 0 | 0 | 0 | 220 | 0.00 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1478 :
+route  # of fully routed nets............. : 1478 :
+route  # of nets with routing errors.......... : 0 :
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+dfcdcf7 dsp
+timing  0.048 0.000 0 1301 0.098 0.000 0 1301 3.750 0.000 0 226
+timing  Source: operands.a_q_reg[0]/C
+timing  Destination: d_wstrb[0]
+timing  Data Path Delay: 6.944ns (logic 2.449ns (35.268%) route 4.495ns (64.732%))
+timing_50  cpu 10.048 0.000 0 1301 0.098 0.000 0 1301 8.750 0.000 0 226
+utilization  | Slice LUTs | 926 | 0 | 0 | 53200 | 1.74 |
+utilization  | Slice Registers | 134 | 0 | 0 | 106400 | 0.13 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1253 :
+route  # of fully routed nets............. : 1253 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+dfcdcf7 perf
+timing  0.093 0.000 0 1877 0.158 0.000 0 1877 3.750 0.000 0 418
+timing  Source: ir_reg[3]/C
+timing  Destination: rf/regs_reg_r1_0_31_0_5/RAMA/I
+timing  Data Path Delay: 9.662ns (logic 2.570ns (26.600%) route 7.092ns (73.400%))
+timing_50  cpu 10.093 0.000 0 1877 0.158 0.000 0 1877 8.750 0.000 0 418
+utilization  | Slice LUTs | 1032 | 0 | 0 | 53200 | 1.94 |
+utilization  | Slice Registers | 326 | 0 | 0 | 106400 | 0.31 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1612 :
+route  # of fully routed nets............. : 1612 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+58b445c pipe5
+timing  0.490 0.000 0 1769 0.093 0.000 0 1769 3.750 0.000 0 505
+timing  Source: ex_b_reg[2]/C
+timing  Destination: fetch
+timing  Data Path Delay: 6.502ns (logic 2.030ns (31.222%) route 4.472ns (68.778%))
+timing_50  cpu 10.490 0.000 0 1769 0.093 0.000 0 1769 8.750 0.000 0 505
+utilization  | Slice LUTs | 978 | 0 | 0 | 53200 | 1.84 |
+utilization  | Slice Registers | 413 | 0 | 0 | 106400 | 0.39 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1509 :
+route  # of fully routed nets............. : 1509 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+494e296 PYNQ-Z2 BandX
+timing  1.383 0.000 0 1769 0.073 0.000 0 1769 2.000 0.000 0 546
+timing  Source: demo/cpu/ex_b_reg[5]/C
+timing  Destination: demo/cpu/pc_reg[30]/CE
+timing  Data Path Delay: 8.339ns (logic 2.327ns (27.904%) route 6.012ns (72.096%))
+clocks  ref125 8.000 {0.000 4.000} P {clk125}
+clocks  raw_clk 10.000 {0.000 5.000} P,G,A {pll/CLKOUT0}
+utilization  | Slice LUTs | 1065 | 0 | 0 | 53200 | 2.00 |
+utilization  | Slice Registers | 446 | 0 | 0 | 106400 | 0.42 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0.5 | 0 | 0 | 140 | 0.36 |
+route  # of routable nets..................... : 1695 :
+route  # of fully routed nets............. : 1695 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+drc  | REQP-32 | Advisory | with_OPMODE_USE_MULT_NONE | 1 |
