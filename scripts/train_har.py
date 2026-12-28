@@ -24,7 +24,7 @@ def features(windows):
                            np.abs(np.diff(windows, axis=1)).mean(1)], axis=1)
 
 
-def dataset(archive, people):
+def raw_windows(archive, people):
     windows, labels = [], []
     for user in people:
         chunk, previous, activity = [], None, None
@@ -47,10 +47,15 @@ def dataset(archive, people):
                     windows.append(chunk)
                     labels.append(LABELS.index(label))
                     chunk = []
-    x = features(np.asarray(windows))
+    return np.asarray(windows), np.array(labels)
+
+
+def dataset(archive, people):
+    windows, labels = raw_windows(archive, people)
+    x = features(windows)
     if x.shape != (len(labels), 24) or not np.isfinite(x).all():
         raise ValueError("Malformed IMU samples")
-    return x, np.array(labels)
+    return x, labels
 
 
 def train(x, y):
