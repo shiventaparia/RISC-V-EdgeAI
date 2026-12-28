@@ -1,14 +1,15 @@
 `timescale 1ns/1ps
 // Supply instructions in program order. Check the fetch address independently
 // of the WB stream since multiple instructions can be in flight.
-module pipe5_tb;
+module pipe5_tb #(parameter OVERLAP_DOT4=0);
     logic clk=0, reset=1, ready=0, accept=0;
     always #5 clk=~clk;
     logic [31:0] word;
     wire [31:0] pc, addr, wd;
     wire [3:0] strb;
     wire fetch, valid, halted, fault;
-    rv32_pipe5 dut(clk,reset,pc,fetch,ready,word,valid,addr,wd,strb,accept,
+    rv32_pipe5 #(.OVERLAP_DOT4(OVERLAP_DOT4))
+        dut(clk,reset,pc,fetch,ready,word,valid,addr,wd,strb,accept,
                    32'hffffffff,halted,fault);
 
     localparam N=4128;
@@ -22,6 +23,8 @@ module pipe5_tb;
     always @(posedge clk) begin
         cycles <= cycles+1;
         if (cycles > 30000) $fatal(1,"pipe5 timeout");
+        if (OVERLAP_DOT4 && !reset && dut.dot_valid !== (dut.mem_v && dut.mem_dot))
+            $fatal(1,"result out of phase with stalled MEM");
         if (!reset && stalled && (fetch !== 1 || pc !== stalled_pc))
             $fatal(1,"fetch withdrawn under backpressure");
         stalled <= fetch && !ready;

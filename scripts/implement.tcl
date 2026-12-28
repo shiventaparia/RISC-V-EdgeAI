@@ -13,12 +13,13 @@ switch -- $config {
         set options [list -generic PIPELINED_DOT4=1 -generic USE_DSP=$dsp]
         if {$config eq "perf"} {lappend options -generic PERF_COUNTERS=1}
     }
-    pipe5 {
-        set out [file join $root build impl-pipe5]
+    pipe5 - overlap {
+        set out [file join $root build impl-$config]
         set top rv32_pipe5
         set expected_dsp 4
+        if {$config eq "overlap"} {set options [list -generic OVERLAP_DOT4=1]}
     }
-    default {error "Expected baseline, lut, dsp, perf or pipe5"}
+    default {error "Expected baseline, lut, dsp, perf, pipe5 or overlap"}
 }
 file mkdir $out
 set_param general.maxThreads 2
