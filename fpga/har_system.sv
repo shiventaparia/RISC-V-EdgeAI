@@ -46,7 +46,7 @@ module har_system #(
     // Read on request, acknowledge on the following cycle. Do not issue
     // duplicate stores when valid stays asserted until the handshake.
     wire loading = reset && load_input && input_word < 6;
-    wire [ADDR_BITS-3:0] wr_addr = loading ? input_word : addr[ADDR_BITS-1:2];
+    wire [ADDR_BITS-3:0] wr_addr = loading ? {{(ADDR_BITS-5){1'b0}}, input_word} : addr[ADDR_BITS-1:2];
     wire [31:0] wr_data = loading ? input_data : wd;
     wire [3:0] wr_en = loading ? 4'hf :
                        (valid && d_ready && addr < (1 << ADDR_BITS)) ? strobe : 4'd0;

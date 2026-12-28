@@ -37,6 +37,7 @@ if __name__ == "__main__":
     simulate("dot4_pipe_tb")
     simulate("perf_tb")
     simulate("imu_status_tb")
+    simulate("mpu_hardening_tb")
     for mode in ("baseline", "lut", "dsp", "perf"):
         print(f"Testing {mode}", flush=True)
         for bench in ("core_tb", "trace_tb", "bus_tb"):
