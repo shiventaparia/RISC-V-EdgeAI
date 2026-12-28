@@ -1,11 +1,11 @@
 `timescale 1ns/1ps
-// Replay on the actual synchronous memory wrapper, timing reset release to LD3.
+// Replay on the board memory wrapper, timing reset release to LD3.
 // Bench-only RAM writes preload an input under reset. No host cost is counted.
-module replay_profile_tb #(parameter VECTORS=12);
+module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0);
     logic clk=0, reset=1;
     always #5 clk=~clk;
     wire [3:0] led;
-    har_system dut(clk,reset,led);
+    har_system #(.OVERLAP_DOT4(OVERLAP_DOT4), .FAST_FETCH(FAST_FETCH)) dut(clk,reset,led);
     logic [31:0] tests [0:17*VECTORS-1];
     integer clocks, retired, loads, stores, dots, dependencies, fetch_wait, data_wait;
     integer fd;
@@ -25,6 +25,8 @@ module replay_profile_tb #(parameter VECTORS=12);
                 else loads<=loads+1;
             end
             if (dut.cpu.issue) dots<=dots+1;
+            if (OVERLAP_DOT4 && dut.cpu.dot_valid !== (dut.cpu.mem_v && dut.cpu.mem_dot))
+                $fatal(1,"DOT4 response lost alignment with MEM");
             if (dut.cpu.id_v && dut.cpu.hazard) dependencies<=dependencies+1;
             if (dut.fetch && !dut.i_ready) fetch_wait<=fetch_wait+1;
             if (dut.valid && !dut.d_ready) data_wait<=data_wait+1;

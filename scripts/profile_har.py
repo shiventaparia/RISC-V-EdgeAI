@@ -1,7 +1,6 @@
-"""Benchmark the fixed synchronous replay memory contract and check each output."""
+"""Benchmark four replay configurations and check every output word."""
 import argparse
 import csv
-from pathlib import Path
 import shutil
 from statistics import mean
 
@@ -20,9 +19,10 @@ def prepare(source, out, reuse):
         "".join(f"{word:08x}\n" for word in program_words(reuse=reuse)), encoding="ascii")
 
 
-def measure(source, destination, count, reuse):
+def measure(source, destination, count, reuse, overlap=0, fast_fetch=0):
     prepare(source, destination, reuse)
-    simulate("replay_profile_tb", cwd=destination, VECTORS=count, timeout=600)
+    simulate("replay_profile_tb", cwd=destination, VECTORS=count, timeout=600,
+             OVERLAP_DOT4=overlap, FAST_FETCH=fast_fetch)
     with (destination / "profile.csv").open() as f:
         rows = [{k: int(v) for k, v in row.items()} for row in csv.DictReader(f)]
     if [r["window"] for r in rows] != list(range(count)):
@@ -47,9 +47,16 @@ def main():
         raise ValueError("Unexpected test image length")
     old = measure(source, output / "original", count, False)
     new = measure(source, output / "reuse", count, True)
-    for a, b in zip(old, new):
+    overlapped = measure(source, output / "overlap", count, True, 1)
+    fast = measure(source, output / "fast", count, True, 1, 1)
+    if count == 12:
+        simulate("har_system_tb", cwd=output / "fast", FAST=1)
+    for a, b, c, d in zip(old, new, overlapped, fast):
         if b["cycles"] >= a["cycles"] or a["retired"] - b["retired"] != 110:
             raise AssertionError(f"Firmware regression at window {a['window']}")
+        if not (b["cycles"] > c["cycles"] > d["cycles"] and
+                b["retired"] == c["retired"] == d["retired"]):
+            raise AssertionError(f"Pipeline regression at window {a['window']}")
 
 
 if __name__ == "__main__":
