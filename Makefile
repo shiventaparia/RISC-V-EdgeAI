@@ -1,0 +1,50 @@
+PYTHON ?= python3
+IVERILOG ?= iverilog
+VVP ?= vvp
+YOSYS ?= yosys
+
+RTL := $(sort $(wildcard rtl/*.sv))
+
+.PHONY: all regress diff profile live formal lint coverage mutate portable ci clean
+
+all: ci
+
+regress:
+	$(PYTHON) scripts/regress.py
+
+diff:
+	$(PYTHON) scripts/rv32_iss.py --out build/diff
+	$(IVERILOG) -g2012 -s diff_tb -Pdiff_tb.PIPE5=0 -o build/diff_core $(RTL) tb/diff_tb.sv
+	$(VVP) build/diff_core
+	$(IVERILOG) -g2012 -s diff_tb -Pdiff_tb.PIPE5=1 -Pdiff_tb.OVERLAP_DOT4=0 -o build/diff_p5 $(RTL) tb/diff_tb.sv
+	$(VVP) build/diff_p5
+	$(IVERILOG) -g2012 -s diff_tb -Pdiff_tb.PIPE5=1 -Pdiff_tb.OVERLAP_DOT4=1 -o build/diff_p5_ov $(RTL) tb/diff_tb.sv
+	$(VVP) build/diff_p5_ov
+
+profile:
+	$(PYTHON) scripts/profile_har.py fixture
+
+live:
+	$(PYTHON) scripts/live_imu.py fixture --simulate
+
+formal:
+	$(YOSYS) -q -c scripts/check_overlap.tcl
+	$(YOSYS) -q -c scripts/check_i2c.tcl
+	$(YOSYS) -q -c scripts/check_dot4_equiv.tcl
+
+lint:
+	$(PYTHON) scripts/verilator_check.py lint
+
+coverage:
+	$(PYTHON) scripts/verilator_check.py coverage
+
+mutate:
+	$(PYTHON) scripts/mutate_check.py
+
+portable:
+	$(YOSYS) -q scripts/portable.ys
+
+ci: regress diff profile live formal lint coverage mutate portable
+
+clean:
+	rm -rf build
