@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import math
+from fractions import Fraction
 from zipfile import ZipFile
 
 from har_image import ROOT, fixture, program_words, reference, write_image
@@ -17,7 +18,10 @@ def threshold(index, code, mean, std):
     """Smallest integer metric whose rounded, biased INT8 value is >= code."""
     if code == 0:
         return 0
-    boundary = (mean + (code - 128.5) * std / 32) / UNIT[index % 6]
+    # Treat the saved binary64 constants as exact ratios. A floating-point
+    # multiply near an integer cut can otherwise move it by one count.
+    boundary = ((Fraction(mean) + Fraction(2*code - 257, 64) * Fraction(std))
+                / Fraction(float(UNIT[index % 6])))
     if index < 6:
         edge = SAMPLES * boundary + OFFSET
     elif boundary < 0:
@@ -54,7 +58,8 @@ def check_table(raw, cuts, expected):
                               for c, v in zip(cuts, metrics.T)])
     np.testing.assert_array_equal(actual, expected)
     # Exact ties for negative and positive results, using the range metric.
-    assert threshold(12, 127, 1.5 * UNIT[0], 32 * UNIT[0]) == 1
+    assert threshold(12, 126, 8 * UNIT[0], 64 * UNIT[0]) == 3
+    assert threshold(12, 127, 4 * UNIT[0], 64 * UNIT[0]) == 2
     assert threshold(12, 128, 0.5 * UNIT[0], 32 * UNIT[0]) == 0
     assert threshold(12, 129, 0.5 * UNIT[0], 32 * UNIT[0]) == 2
 
