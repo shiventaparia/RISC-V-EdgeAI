@@ -62,3 +62,17 @@ Each 32-bit counter clears on synchronous reset, wraps naturally and freezes whi
 5. **WB** commits each valid register write once. An older write can finish while a younger memory request waits.
 
 On EBREAK or fault the core drains older work and exposes the stopping PC. While running, the external PC is the fetch address. [The five-stage test](../tb/pipe5_tb.sv) checks accepted fetch addresses independently of architectural writes. It also resets a stalled store and checks dependent DOT4 operations. The conservative interlocks cost cycles on the always-ready workload. EX/MEM forwarding and speculative fetch would need additional hazard and cancellation tests.
+
+## Overlapping DOT4
+
+The previous section describes the default `OVERLAP_DOT4=0`. Set this parameter to 1 on `rv32_pipe5` to use the regular pipeline stages for DOT4. The opcode, signed arithmetic, register file and architectural state stay unchanged.
+
+| Edge | DOT4 destination and data |
+| --- | --- |
+| ID to EX | Capture the same operands as the ALU, including WB bypass. Track the destination in EX. |
+| EX to MEM | Register four signed products. The destination enters MEM. |
+| MEM to WB | Select the signed reduction for writeback to the matching register. |
+
+The arithmetic pipeline cannot pause. A DOT4 may therefore enter EX only when an older memory transaction can advance. The core already stops younger fetches for loads and stores in EX. Together these rules keep MEM available for the reduction. Independent DOT4 instructions can issue on successive cycles. A dependent consumer still waits for WB. Reset discards in-flight results and suppresses architectural writes.
+
+[Yosys temporal induction](../scripts/check_overlap.tcl) checks the issue history, pipeline validity, destination register and write enable through WB. Reset is asserted on the first edge. Subsequent instructions, data and handshake inputs are arbitrary. The assertions do not prove numerical correctness, liveness or ISA compliance. [The mixed-stream bench](../tb/overlap_tb.sv) checks arithmetic and retirement order against a software-style register model, including RAW and WAW dependencies, x0, fetch gaps, consecutive issues and mid-burst reset.

@@ -3,8 +3,18 @@ set root [file normalize [file join [file dirname [info script]] ..]]
 set image [lindex $argv 0]
 if {$image eq ""} {set image bandx}
 if {$image ni {fixture bandx}} {error "Expected bandx or fixture"}
-set src [file join $root build $image]
-set out [file join $root build pynq-$image]
+set mode [lindex $argv 1]
+if {$mode eq ""} {set mode original}
+set options {}
+if {$mode in {fast selftest}} {
+    set src [file join $root build profile $image $mode]
+    set out [file join $root build pynq-$image-$mode]
+    set options [list -generic FAST=1]
+    if {$mode eq "selftest"} {lappend options -generic SELFTEST=1}
+} elseif {$mode eq "original"} {
+    set src [file join $root build $image]
+    set out [file join $root build pynq-$image]
+} else {error "Expected original, fast or selftest"}
 file mkdir $out
 foreach item {program.hex data.hex} {
     if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}
@@ -15,7 +25,7 @@ set_param general.maxThreads 4
 read_verilog -sv [glob [file join $root rtl *.sv]]
 read_verilog -sv [glob [file join $root fpga *.sv]]
 read_xdc [file join $root fpga pynq_z2.xdc]
-synth_design -top pynq_z2 -part xc7z020clg400-1
+synth_design -top pynq_z2 -part xc7z020clg400-1 {*}$options
 opt_design
 place_design
 phys_opt_design
@@ -27,6 +37,6 @@ report_drc -file drc.rpt
 report_clocks -file clocks.rpt
 set setup [get_property SLACK [get_timing_paths -delay_type max]]
 set hold [get_property SLACK [get_timing_paths -delay_type min]]
-puts "PYNQ $image WNS=$setup WHS=$hold"
+puts "PYNQ $image $mode WNS=$setup WHS=$hold"
 if {$setup eq "" || $hold eq "" || $setup < 0 || $hold < 0} {error "PYNQ timing failed"}
 write_bitstream -force [file join $out har.bit]

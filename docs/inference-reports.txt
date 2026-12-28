@@ -1,0 +1,78 @@
+Vivado 2022.2, xc7z020clg400-1. Selected rows after routing. Whitespace normalized.
+Timing: WNS TNS setup_failing setup_total WHS THS hold_failing hold_total WPWS TPWS pulse_failing pulse_total
+
+impl-overlap
+timing  0.243 0.000 0 1758 0.117 0.000 0 1758 3.750 0.000 0 503
+timing  4. checking unconstrained_internal_endpoints (0)
+timing  Source: ex_b_reg[3]/C
+timing  Destination: fetch
+timing  Data Path Delay: 6.748ns (logic 2.303ns (34.127%) route 4.445ns (65.873%))
+timing  Source: id_pc_reg[24]/C
+timing  Destination: ex_pc_reg[24]/D
+timing  Data Path Delay: 0.221ns (logic 0.141ns (63.771%) route 0.080ns (36.229%))
+utilization  | Slice LUTs | 969 | 0 | 0 | 53200 | 1.82 |
+utilization  | Slice Registers | 411 | 0 | 0 | 106400 | 0.39 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0 | 0 | 0 | 140 | 0.00 |
+route  # of routable nets..................... : 1474 :
+route  # of fully routed nets............. : 1474 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | RTSTAT-10 | Warning | No routable loads | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+
+pynq-bandx-fast
+timing  1.437 0.000 0 1723 0.101 0.000 0 1723 2.000 0.000 0 513
+timing  4. checking unconstrained_internal_endpoints (0)
+timing  Source: demo/cpu/ex_b_reg[1]/C
+timing  Destination: demo/cpu/pc_reg[26]/CE
+timing  Data Path Delay: 8.332ns (logic 2.325ns (27.904%) route 6.007ns (72.096%))
+timing  Source: demo/cpu/id_ir_reg[9]/C
+timing  Destination: demo/cpu/ex_imm_reg[2]/D
+timing  Data Path Delay: 0.456ns (logic 0.186ns (40.794%) route 0.270ns (59.206%))
+clocks  ref125 8.000 {0.000 4.000} P {clk125}
+clocks  raw_clk 10.000 {0.000 5.000} P,G,A {pll/CLKOUT0}
+utilization  | Slice LUTs | 1060 | 0 | 0 | 53200 | 1.99 |
+utilization  | Slice Registers | 413 | 0 | 0 | 106400 | 0.39 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0.5 | 0 | 0 | 140 | 0.36 |
+route  # of routable nets..................... : 1649 :
+route  # of fully routed nets............. : 1649 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+drc  | REQP-32 | Advisory | with_OPMODE_USE_MULT_NONE | 1 |
+SHA256  f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c  program.hex
+SHA256  d95ff5476f0353c7241b7fd5fe088b82c348700d74d353da538deac056b80aeb  data.hex
+SHA256  fde82f7f717c6671e34d1a66b4859c52e2d314c82578dc0d8dacb151fe182a1f  har.bit
+
+pynq-bandx-selftest
+timing  1.183 0.000 0 1735 0.049 0.000 0 1735 2.000 0.000 0 521
+timing  4. checking unconstrained_internal_endpoints (0)
+timing  Source: demo/cpu/ex_ir_reg[6]/C
+timing  Destination: demo/cpu/mem_result_reg[20]/D
+timing  Data Path Delay: 8.711ns (logic 2.238ns (25.691%) route 6.473ns (74.309%))
+timing  Source: demo/cpu/wb_result_reg[18]/C
+timing  Destination: demo/cpu/rf/regs_reg_r2_0_31_18_23/RAMA/I
+timing  Data Path Delay: 0.209ns (logic 0.141ns (67.433%) route 0.068ns (32.567%))
+clocks  ref125 8.000 {0.000 4.000} P {clk125}
+clocks  raw_clk 10.000 {0.000 5.000} P,G,A {pll/CLKOUT0}
+utilization  | Slice LUTs | 1098 | 0 | 0 | 53200 | 2.06 |
+utilization  | Slice Registers | 421 | 0 | 0 | 106400 | 0.40 |
+utilization  | DSPs | 4 | 0 | 0 | 220 | 1.82 |
+utilization  | Block RAM Tile | 0.5 | 0 | 0 | 140 | 0.36 |
+route  # of routable nets..................... : 1668 :
+route  # of fully routed nets............. : 1668 :
+route  # of nets with routing errors.......... : 0 :
+drc  | DPIP-1 | Warning | Input pipelining | 1 |
+drc  | DPOP-1 | Warning | PREG Output pipelining | 1 |
+drc  | DPOP-2 | Warning | MREG Output pipelining | 1 |
+drc  | ZPS7-1 | Warning | PS7 block required | 1 |
+drc  | REQP-32 | Advisory | with_OPMODE_USE_MULT_NONE | 1 |
+SHA256  28372ba6f7e4d2288dd2ef79885c901a0ecc7929823d44e301da0d20828624ed  program.hex
+SHA256  956950edb6c25d134f3d0d2d9a2e927979b0fb7908276fbaa6fcea1862210d1f  data.hex
+SHA256  4c207e312b844c043d7de2aee5ca5c2b7dfc2641ab9d82cff78e9aa62f5fb65c  har.bit

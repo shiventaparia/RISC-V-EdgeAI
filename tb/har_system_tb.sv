@@ -1,10 +1,10 @@
 `timescale 1ns/1ps
-module har_system_tb;
+module har_system_tb #(parameter FAST=0);
     logic clk=0, reset=1;
     always #5 clk=~clk;
     wire [3:0] led;
     logic [31:0] expected[0:203];
-    har_system dut(clk,reset,led);
+    har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST)) dut(clk,reset,led);
     integer cycles;
     initial begin
         $readmemh("tests.hex",expected);

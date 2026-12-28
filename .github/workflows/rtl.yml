@@ -12,5 +12,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y iverilog yosys
       - name: Run baseline and pipelined regressions
         run: python3 scripts/regress.py
+      - name: Compare classifier cycles and outputs on the synthetic fixture
+        run: python3 scripts/profile_har.py fixture
+      - name: Prove DOT4 control alignment under arbitrary stalls and reset
+        run: yosys -c scripts/check_overlap.tcl
       - name: Check technology-independent synthesis of the five-stage core
         run: yosys -q scripts/portable.ys

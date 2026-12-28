@@ -1,7 +1,8 @@
 // In-order IF / ID / EX / MEM / WB. No speculative bus requests.
 // Address outputs are byte addresses. The same bus contract applies as rv32_core.
 module rv32_pipe5 #(
-    parameter bit USE_DSP = 1
+    parameter bit USE_DSP = 1,
+    parameter bit OVERLAP_DOT4 = 0
 ) (
     input logic clk, reset,
     output logic [31:0] pc,
@@ -20,7 +21,7 @@ module rv32_pipe5 #(
     logic [3:0] ex_alu_op;
     logic ex_legal, ex_serial, ex_we;
     logic [31:0] mem_addr, mem_data, mem_result, wb_result;
-    logic mem_load, mem_store, mem_we, wb_we;
+    logic mem_load, mem_store, mem_we, mem_dot, wb_we;
     logic [2:0] mem_size;
     logic [4:0] mem_rd, wb_rd;
 
@@ -29,6 +30,8 @@ module rv32_pipe5 #(
     wire [4:0] rs1 = id_ir[19:15];
     wire [4:0] rs2 = id_ir[24:20];
     wire [31:0] rf_a, rf_b;
+    wire [31:0] id_a = wb_write && wb_rd == rs1 ? wb_result : rf_a;
+    wire [31:0] id_b = wb_write && wb_rd == rs2 ? wb_result : rf_b;
     rv32_regfile rf(clk, wb_write, rs1, rs2, wb_rd, wb_result, rf_a, rf_b);
 
     // MEM holds its address, lanes and data until the accepting edge.
@@ -76,7 +79,7 @@ module rv32_pipe5 #(
         case (op)
             7'h37: result = ex_imm;
             7'h17: result = relative;
-            7'h0b: result = dot_y;
+            7'h0b: result = OVERLAP_DOT4 ? 0 : dot_y;
             7'h6f, 7'h67: result = ex_pc + 4;
             default: result = alu_y;
         endcase
@@ -87,14 +90,12 @@ module rv32_pipe5 #(
          ((f3[1:0] == 1 && addr[0]) || (f3 == 2 && |addr[1:0])));
     wire trap = !ex_legal || misaligned;
 
-    // A DOT4 issues only when older memory work can leave MEM. MEM is then
-    // empty until the response, so the non-stallable unit cannot lose a result.
-    logic pending;
+    // Blocking mode starts in EX. Overlap mode starts on ID acceptance,
+    // multiplies during EX and reduces during MEM, using the normal WB port.
     wire is_dot = ex_legal && op == 7'h0b;
-    wire issue = ex_v && is_dot && !pending && mem_ready && !reset;
-    wire dot_valid;
-    dot4_pipe #(.USE_DSP(USE_DSP)) dot(clk, reset, issue, ex_a, ex_b, dot_valid, dot_y);
-    wire ex_fire = ex_v && mem_ready && (!is_dot || dot_valid) && (!trap || !mem_v);
+    wire issue, dot_valid;
+    wire ex_fire = ex_v && mem_ready && (OVERLAP_DOT4 || !is_dot || dot_valid)
+                   && (!trap || !mem_v);
 
     // ID waits for EX/MEM producers. A same-cycle WB match bypasses the RF.
     wire [6:0] id_op = id_ir[6:0];
@@ -108,7 +109,25 @@ module rv32_pipe5 #(
                  id_op != 7'h63 && id_op != 7'h0f;
     wire hazard = (ex_v && ex_we && ((src1 && ex_rd == rs1) || (src2 && ex_rd == rs2))) ||
                   (mem_v && mem_we && ((src1 && mem_rd == rs1) || (src2 && mem_rd == rs2)));
-    wire id_fire = id_v && !hazard && (!ex_v || ex_fire);
+    wire id_dot = legal && id_op == 7'h0b;
+    // The unit has no output backpressure. Drain a stalled older transaction
+    // before launching. EX loads/stores already serialize fetch (see below).
+    wire id_fire = id_v && !hazard && (!ex_v || ex_fire)
+                   && (!OVERLAP_DOT4 || !id_dot || mem_ready);
+    if (OVERLAP_DOT4) begin : overlap
+        assign issue = id_fire && id_dot && !reset;
+    end else begin : blocking
+        logic pending;
+        assign issue = ex_v && is_dot && !pending && mem_ready && !reset;
+        always_ff @(posedge clk) begin
+            if (reset) pending <= 0;
+            else if (issue || dot_valid) pending <= issue;
+        end
+    end
+    dot4_pipe #(.USE_DSP(USE_DSP)) dot(
+        .clk(clk), .reset(reset), .in_valid(issue),
+        .a(OVERLAP_DOT4 ? id_a : ex_a), .b(OVERLAP_DOT4 ? id_b : ex_b),
+        .out_valid(dot_valid), .y(dot_y));
 
     // Don't start a younger fetch until control flow or a possible fault is
     // resolved. A stalled fetch therefore never needs to be withdrawn.
@@ -117,6 +136,36 @@ module rv32_pipe5 #(
     assign fetch = !reset && !halted && !(ex_v && ex_serial) &&
                    (!id_v || (id_fire && !serial));
     wire accept = fetch && i_ready;
+
+`ifdef FORMAL
+    // Check control independently of register values and memory response times.
+    if (OVERLAP_DOT4) begin : check_overlap
+        logic launch_q, launch_qq, launch_wb;
+        logic [4:0] rd_q, rd_qq, rd_wb;
+        always_ff @(posedge clk) begin
+            launch_q <= !reset && issue;
+            launch_qq <= !reset && launch_q;
+            launch_wb <= !reset && launch_qq;
+            rd_q <= id_ir[11:7];
+            rd_qq <= rd_q;
+            rd_wb <= rd_qq;
+        end
+        always @* begin
+            if (reset) begin
+                assert (!issue && !wb_write && !d_valid);
+            end else begin
+                assert (launch_q == (ex_v && is_dot));
+                assert (launch_qq == dot_valid);
+                assert (dot_valid == (mem_v && mem_dot));
+                if (launch_q) assert (ex_fire && ex_rd == rd_q && ex_we == (rd_q != 0));
+                if (dot_valid) assert (mem_ready && mem_rd == rd_qq && mem_we == (rd_qq != 0));
+                if (launch_wb) assert (wb_v && wb_rd == rd_wb && wb_write == (rd_wb != 0));
+                if (ex_v && ex_serial) assert (!id_v);
+                if (ex_v && (op == 7'h03 || op == 7'h23)) assert (ex_serial);
+            end
+        end
+    end
+`endif
 
     always_ff @(posedge clk) begin
         if (reset) begin
@@ -127,7 +176,6 @@ module rv32_pipe5 #(
             ex_v <= 0;
             mem_v <= 0;
             wb_v <= 0;
-            pending <= 0;
         end else begin
             if (accept) begin
                 id_pc <= pc;
@@ -138,8 +186,8 @@ module rv32_pipe5 #(
             if (id_fire) begin
                 ex_ir <= id_ir;
                 ex_pc <= id_pc;
-                ex_a <= wb_write && wb_rd == rs1 ? wb_result : rf_a;
-                ex_b <= wb_write && wb_rd == rs2 ? wb_result : rf_b;
+                ex_a <= id_a;
+                ex_b <= id_b;
                 ex_imm <= imm;
                 ex_alu_op <= alu_op;
                 ex_legal <= legal;
@@ -147,7 +195,6 @@ module rv32_pipe5 #(
                 ex_we <= id_we;
             end
             if (id_fire || ex_fire) ex_v <= id_fire;
-            if (issue || dot_valid) pending <= issue;
             if (ex_fire && trap) begin
                 // Older instructions have drained through WB. Nothing younger
                 // has entered ID. Expose the stopping PC to the host.
@@ -159,6 +206,7 @@ module rv32_pipe5 #(
             if (mem_ready) begin
                 mem_v <= ex_fire && !trap;
                 mem_load <= op == 7'h03;
+                mem_dot <= is_dot;
                 mem_store <= op == 7'h23;
                 mem_size <= f3;
                 mem_addr <= addr;
@@ -170,7 +218,8 @@ module rv32_pipe5 #(
             wb_v <= mem_v && mem_ready;
             wb_we <= mem_we;
             wb_rd <= mem_rd;
-            wb_result <= mem_load ? loaded : mem_result;
+            wb_result <= mem_load ? loaded :
+                         (OVERLAP_DOT4 && mem_dot) ? dot_y : mem_result;
         end
     end
 endmodule

@@ -1,5 +1,7 @@
 `timescale 1ns/1ps
-module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0);
+module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0, OVERLAP_DOT4=0);
+    localparam READY_CYCLES = PIPE5 ? (OVERLAP_DOT4 ? 43 : 47) : 36 + 4*PIPELINED_DOT4;
+    localparam PACKED_CYCLES = PIPE5 ? (OVERLAP_DOT4 ? 54 : 55) : 60;
     logic clk = 0, reset = 1;
     always #5 clk = ~clk;
     integer start_cycle, packed_cycles, scalar_cycles;
@@ -12,7 +14,7 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0
     wire ir_ready = no_wait || (cycles - start_cycle) % 3 != 0;
     wire ready = no_wait || (cycles - start_cycle) % 4 == 0;
     if (PIPE5) begin : five
-        rv32_pipe5 #(.USE_DSP(USE_DSP))
+        rv32_pipe5 #(.USE_DSP(USE_DSP), .OVERLAP_DOT4(OVERLAP_DOT4))
             dut(clk, reset, pc, fetch, ir_ready, rom[pc[6:2]],
             valid, addr, wd, strobe, ready, ram[addr[6:2]], halted, fault);
     end else begin : two
@@ -100,7 +102,7 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0
         run_program(0,44);
         $display("Always ready packed=%0d cycles",cycles-start_cycle);
         if (ram[4] !== 65532 || writes != 6 ||
-            cycles-start_cycle != (PIPE5 ? 47 : 36 + 4*PIPELINED_DOT4)) $fatal(1,"packed latency");
+            cycles-start_cycle != READY_CYCLES) $fatal(1,"packed latency");
         no_wait=0;
 
         // Scalar sign reduction and shift/add multiply, same input and output addresses.
@@ -127,7 +129,7 @@ module core_tb #(parameter PIPELINED_DOT4=0, USE_DSP=0, PERF_COUNTERS=0, PIPE5=0
         scalar_cycles = cycles - start_cycle;
         if (ram[4] !== 65532 || writes != 7) $fatal(1,"scalar signature %h",ram[4]);
         $display("KERNEL: scalar=%0d packed=%0d cycles",scalar_cycles,packed_cycles);
-        if (scalar_cycles != (PIPE5 ? 726 : 792) || packed_cycles != (PIPE5 ? 55 : 60))
+        if (scalar_cycles != (PIPE5 ? 726 : 792) || packed_cycles != PACKED_CYCLES)
             $fatal(1,"kernel cycle regression");
 
         rom[0]=32'h00202123; // misaligned sw
