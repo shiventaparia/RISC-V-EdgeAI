@@ -5,7 +5,7 @@ module board_selftest_tb;
     logic clk=0, reset=1;
     always #5 clk=~clk;
     wire [3:0] led;
-    har_system #(.OVERLAP_DOT4(1), .FAST_FETCH(1), .SELFTEST(1)) dut(clk,reset,led);
+    har_system #(.OVERLAP_DOT4(1), .FAST_FETCH(1), .SELFTEST(1)) dut(clk,reset,led,1'b0,3'd0,32'd0);
     logic [31:0] golden [0:203];
     integer cycles, windows, checks, dots;
     always @(posedge clk) begin

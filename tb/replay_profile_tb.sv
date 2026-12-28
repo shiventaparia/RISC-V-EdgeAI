@@ -5,7 +5,7 @@ module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0);
     logic clk=0, reset=1;
     always #5 clk=~clk;
     wire [3:0] led;
-    har_system #(.OVERLAP_DOT4(OVERLAP_DOT4), .FAST_FETCH(FAST_FETCH)) dut(clk,reset,led);
+    har_system #(.OVERLAP_DOT4(OVERLAP_DOT4), .FAST_FETCH(FAST_FETCH)) dut(clk,reset,led,1'b0,3'd0,32'd0);
     logic [31:0] tests [0:17*VECTORS-1];
     integer clocks, retired, loads, stores, dots, dependencies, fetch_wait, data_wait;
     integer fd;

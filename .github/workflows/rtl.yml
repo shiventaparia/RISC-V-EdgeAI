@@ -9,12 +9,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install simulator and synthesizer
-        run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys python3-numpy
       - name: Run baseline and pipelined regressions
         run: python3 scripts/regress.py
       - name: Compare classifier cycles and outputs on the synthetic fixture
         run: python3 scripts/profile_har.py fixture
+      - name: Check raw samples, feature bytes, repeated CPU runs and I2C fault recovery
+        run: /usr/bin/python3 scripts/live_imu.py fixture --simulate
       - name: Prove DOT4 control alignment under arbitrary stalls and reset
         run: yosys -c scripts/check_overlap.tcl
+      - name: Prove I2C timeout countdown and bus release under arbitrary inputs
+        run: yosys -c scripts/check_i2c.tcl
       - name: Check technology-independent synthesis of the five-stage core
         run: yosys -q scripts/portable.ys

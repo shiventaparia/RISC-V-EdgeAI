@@ -1,0 +1,60 @@
+PYNQ-Z2 / Vivado 2022.2 / xc7z020clg400-1 / 100 MHz
+Selected post-route lines. No physical results.
+Local launch warning Common 17-741 used the installation Tcl store.
+
+pynq-bandx-live | synthesis sources at 9f3b8de
+PYNQ bandx live WNS=0.859 WHS=0.082
+INFO: [Vivado 12-3199] DRC finished with 0 Errors, 8 Warnings, 1 Advisories
+INFO: [Vivado 12-1842] Bitgen Completed Successfully.
+4. checking unconstrained_internal_endpoints (0)
+raw_clk   {0.000 5.000}        10.000          100.000
+Slack (MET) :             0.859ns  (required time - arrival time)
+Source:                 live/classifier/extractor/axis_reg[0]/C
+Destination:            live/classifier/extractor/changes_reg_0_7_18_18/SP/I
+Slack (MET) :             0.082ns  (arrival time - required time)
+Source:                 live/classifier/system_i/cpu/wb_rd_reg[4]/C
+Destination:            live/classifier/system_i/cpu/rf/regs_reg_r2_0_31_24_29/RAMA/WADR4
+# of routable nets..................... :        3587 :
+# of fully routed nets............. :        3587 :
+# of nets with routing errors.......... :           0 :
+| Slice LUTs                 | 2119 |     0 |          0 |     53200 |  3.98 |
+| Slice Registers            | 1341 |     0 |          0 |    106400 |  1.26 |
+| Block RAM Tile    |   11 |     0 |          0 |       140 |  7.86 |
+| DSPs           |    6 |     0 |          0 |       220 |  2.73 |
+| DPIP-1  | Warning  | Input pipelining          | 1          |
+| DPOP-1  | Warning  | PREG Output pipelining    | 3          |
+| DPOP-2  | Warning  | MREG Output pipelining    | 3          |
+| ZPS7-1  | Warning  | PS7 block required        | 1          |
+| REQP-32 | Advisory | with_OPMODE_USE_MULT_NONE | 1          |
+| W14        | scl         | High Range | IO_L8P_T1_34            | BIDIR       | LVCMOS33    |      34 |          8 | SLOW |                     |                 NONE |         | FIXED      |           |          |      | NONE             |              |                   |              |
+| Y14        | sda         | High Range | IO_L8N_T1_34            | BIDIR       | LVCMOS33    |      34 |          8 | SLOW |                     |                 NONE |         | FIXED      |           |          |      | NONE             |              |                   |              |
+SHA-256
+0aee31b51eed829b971250b2feeab5911cf7b92d5ef55e7d5732e8f552f3cd02  har.bit
+91c51d12819d1aa82867a054c6056d0302c2c96bfa757f919d46023721e905af  cuts.hex
+bf9b85e7b3cc74e51b46f13d40d64610d07ff14a5272692283f78f226c72932f  data.hex
+f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c  program.hex
+
+pynq-imu | synthesis sources at 02f6a77
+PYNQ bandx imu WNS=2.648 WHS=0.135
+INFO: [Vivado 12-3199] DRC finished with 0 Errors, 1 Warnings
+INFO: [Vivado 12-1842] Bitgen Completed Successfully.
+4. checking unconstrained_internal_endpoints (0)
+raw_clk   {0.000 5.000}        10.000          100.000
+Slack (MET) :             2.648ns  (required time - arrival time)
+Source:                 sensor/bus/data_reg[35]/C
+Destination:            sensor/delay_count_reg[22]/CE
+Slack (MET) :             0.135ns  (arrival time - required time)
+Source:                 sensor/bus/address_reg[4]/C
+Destination:            sensor/bus/tx_reg[4]/D
+# of routable nets..................... :         735 :
+# of fully routed nets............. :         735 :
+# of nets with routing errors.......... :           0 :
+| Slice LUTs              |  377 |     0 |          0 |     53200 |  0.71 |
+| Slice Registers         |  313 |     0 |          0 |    106400 |  0.29 |
+| Block RAM Tile |    0 |     0 |          0 |       140 |  0.00 |
+| DSPs           |    3 |     0 |          0 |       220 |  1.36 |
+| ZPS7-1 | Warning  | PS7 block required | 1          |
+| W14        | scl         | High Range | IO_L8P_T1_34            | BIDIR       | LVCMOS33    |      34 |          8 | SLOW |                     |                 NONE |         | FIXED      |           |          |      | NONE             |              |                   |              |
+| Y14        | sda         | High Range | IO_L8N_T1_34            | BIDIR       | LVCMOS33    |      34 |          8 | SLOW |                     |                 NONE |         | FIXED      |           |          |      | NONE             |              |                   |              |
+SHA-256
+4810e6ecfb30ca865a2262ee433f376170a22978a3faa499ab9fd34ef1f5d3ed  har.bit

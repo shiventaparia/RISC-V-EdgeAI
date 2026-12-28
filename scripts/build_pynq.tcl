@@ -6,7 +6,18 @@ if {$image ni {fixture bandx}} {error "Expected bandx or fixture"}
 set mode [lindex $argv 1]
 if {$mode eq ""} {set mode original}
 set options {}
-if {$mode in {fast selftest}} {
+set top pynq_z2
+set files {program.hex data.hex}
+if {$mode eq "imu"} {
+    set out [file join $root build pynq-imu]
+    set top pynq_imu_check
+    set files {}
+} elseif {$mode eq "live"} {
+    set src [file join $root build live $image]
+    set out [file join $root build pynq-$image-live]
+    set top pynq_live
+    lappend files cuts.hex
+} elseif {$mode in {fast selftest}} {
     set src [file join $root build profile $image $mode]
     set out [file join $root build pynq-$image-$mode]
     set options [list -generic FAST=1]
@@ -14,9 +25,9 @@ if {$mode in {fast selftest}} {
 } elseif {$mode eq "original"} {
     set src [file join $root build $image]
     set out [file join $root build pynq-$image]
-} else {error "Expected original, fast or selftest"}
+} else {error "Expected original, fast, selftest, imu or live"}
 file mkdir $out
-foreach item {program.hex data.hex} {
+foreach item $files {
     if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}
     file copy -force [file join $src $item] [file join $out $item]
 }
@@ -25,7 +36,8 @@ set_param general.maxThreads 4
 read_verilog -sv [glob [file join $root rtl *.sv]]
 read_verilog -sv [glob [file join $root fpga *.sv]]
 read_xdc [file join $root fpga pynq_z2.xdc]
-synth_design -top pynq_z2 -part xc7z020clg400-1 {*}$options
+if {$mode in {imu live}} {read_xdc [file join $root fpga imu_jb.xdc]}
+synth_design -top $top -part xc7z020clg400-1 {*}$options
 opt_design
 place_design
 phys_opt_design
@@ -35,6 +47,7 @@ report_utilization -file utilization.rpt
 report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt
 report_drc -file drc.rpt
 report_clocks -file clocks.rpt
+if {$mode in {imu live}} {report_io -file pins.rpt}
 set setup [get_property SLACK [get_timing_paths -delay_type max]]
 set hold [get_property SLACK [get_timing_paths -delay_type min]]
 puts "PYNQ $image $mode WNS=$setup WHS=$hold"
