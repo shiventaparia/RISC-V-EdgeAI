@@ -137,6 +137,36 @@ module rv32_pipe5 #(
                    (!id_v || (id_fire && !serial));
     wire accept = fetch && i_ready;
 
+`ifdef FORMAL
+    // Check control independently of register values and memory response times.
+    if (OVERLAP_DOT4) begin : check_overlap
+        logic launch_q, launch_qq, launch_wb;
+        logic [4:0] rd_q, rd_qq, rd_wb;
+        always_ff @(posedge clk) begin
+            launch_q <= !reset && issue;
+            launch_qq <= !reset && launch_q;
+            launch_wb <= !reset && launch_qq;
+            rd_q <= id_ir[11:7];
+            rd_qq <= rd_q;
+            rd_wb <= rd_qq;
+        end
+        always @* begin
+            if (reset) begin
+                assert (!issue && !wb_write && !d_valid);
+            end else begin
+                assert (launch_q == (ex_v && is_dot));
+                assert (launch_qq == dot_valid);
+                assert (dot_valid == (mem_v && mem_dot));
+                if (launch_q) assert (ex_fire && ex_rd == rd_q && ex_we == (rd_q != 0));
+                if (dot_valid) assert (mem_ready && mem_rd == rd_qq && mem_we == (rd_qq != 0));
+                if (launch_wb) assert (wb_v && wb_rd == rd_wb && wb_write == (rd_wb != 0));
+                if (ex_v && ex_serial) assert (!id_v);
+                if (ex_v && (op == 7'h03 || op == 7'h23)) assert (ex_serial);
+            end
+        end
+    end
+`endif
+
     always_ff @(posedge clk) begin
         if (reset) begin
             pc <= 0;
