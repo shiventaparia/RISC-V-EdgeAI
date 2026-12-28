@@ -10,7 +10,7 @@ WIDTHS = (24, 16, 6)
 SHIFT = 7
 
 
-def program():
+def program(*, reuse=False):
     code, labels, fixups = [], {}, []
 
     def addi(rd, rs, num):
@@ -19,6 +19,12 @@ def program():
 
     def lw(rd, base, offset):
         code.append(offset << 20 | base << 15 | 2 << 12 | rd << 7 | 3)
+
+    def dot(rd, a, b):
+        code.append(b << 20 | a << 15 | rd << 7 | 0x0b)
+
+    def accumulate(rs):
+        code.append(rs << 20 | 4 << 15 | 4 << 7 | 0x33)
 
     def store(rs, base, width):
         code.append(rs << 20 | base << 15 | width << 12 | 0x23)
@@ -32,14 +38,33 @@ def program():
         # x8 advances through the output buffer. x4 is the signed accumulator.
         addi(8, 0, outputs)
         addi(9, 0, end)
+        words = range(size // 4)
+        if reuse:
+            # One immutable vector per layer. Reload x14..x19 only after the
+            # previous layer has stored all its hidden activations.
+            assert len(words) <= 6
+            for k in words:
+                lw(14+k, 0, inputs + 4*k)
         labels[name] = len(code)
         lw(4, 1, 0)
-        for offset in range(0, size, 4):
-            lw(5, 0, inputs + offset)
-            lw(6, 1, 4 + offset)
-            code.append(6 << 20 | 5 << 15 | 7 << 7 | 0x0b)  # dot4 x7,x5,x6
-            code.append(7 << 20 | 4 << 15 | 4 << 7 | 0x33)  # add x4,x4,x7
-        addi(1, 1, size + 4)
+        if reuse:
+            # Each weight and DOT4 result has its own register. Interleave
+            # independent reductions to avoid consecutive writes to x4.
+            for k in words:
+                lw(20+k, 1, 4 + 4*k)
+            for k in words:
+                dot(26+k, 14+k, 20+k)
+                if k:
+                    accumulate(26+k-1)
+            addi(1, 1, size + 4)
+            accumulate(26+len(words)-1)
+        else:
+            for offset in range(0, size, 4):
+                lw(5, 0, inputs + offset)
+                lw(6, 1, 4 + offset)
+                dot(7, 5, 6)
+                accumulate(7)
+            addi(1, 1, size + 4)
         if hidden:
             code.append((0x400 + SHIFT) << 20 | 4 << 15 | 5 << 12 | 4 << 7 | 0x13)
             branch(5, 4, 0, "nonnegative")
@@ -97,6 +122,13 @@ def reference(x, layers):
     return x, scores, scores.index(max(scores))
 
 
+def program_words(*, reuse=False):
+    code = program(reuse=reuse)
+    if len(code) > 128:
+        raise ValueError("Instruction image exceeds board ROM")
+    return code + [0x00100073] * (128 - len(code))
+
+
 def write_image(directory, layers, vectors):
     directory.mkdir(parents=True, exist_ok=True)
     code = program()
@@ -110,7 +142,7 @@ def write_image(directory, layers, vectors):
         (directory / name).write_text("".join(f"{v & 0xffffffff:08x}\n" for v in words),
                                      encoding="ascii")
 
-    hexfile("program.hex", code + [0x00100073] * (128 - len(code)))
+    hexfile("program.hex", program_words())
     data = packed(vectors[0]) + [0] * ((MODEL-HIDDEN)//4) + model
     hexfile("data.hex", data + [0] * (256 - len(data)))
     tests = []

@@ -1,0 +1,56 @@
+"""Benchmark the fixed synchronous replay memory contract and check each output."""
+import argparse
+import csv
+from pathlib import Path
+import shutil
+from statistics import mean
+
+from har_image import ROOT, program_words
+from regress import simulate
+
+
+def prepare(source, out, reuse):
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ("tests.hex", "data.hex"):
+        shutil.copyfile(source / name, out / name)
+    original = [int(s, 16) for s in (source / "program.hex").read_text().splitlines()]
+    if original != program_words():
+        raise ValueError("Expected the original firmware in the source directory")
+    (out / "program.hex").write_text(
+        "".join(f"{word:08x}\n" for word in program_words(reuse=reuse)), encoding="ascii")
+
+
+def measure(source, destination, count, reuse):
+    prepare(source, destination, reuse)
+    simulate("replay_profile_tb", cwd=destination, VECTORS=count, timeout=600)
+    with (destination / "profile.csv").open() as f:
+        rows = [{k: int(v) for k, v in row.items()} for row in csv.DictReader(f)]
+    if [r["window"] for r in rows] != list(range(count)):
+        raise ValueError("Incomplete profile")
+    if any(r["loads"] != (152 if reuse else 262) for r in rows):
+        raise ValueError("Unexpected number of data reads")
+    cycles = [r["cycles"] for r in rows]
+    print(f"{destination.name}: {count} windows, {sum(cycles)} clocks, "
+          f"mean {mean(cycles):.3f}, range {min(cycles)}..{max(cycles)}", flush=True)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset", choices=["fixture", "bandx", "full"])
+    args = parser.parse_args()
+    source = ROOT / "build" / ("bandx/full" if args.dataset == "full" else args.dataset)
+    output = ROOT / "build/profile" / args.dataset
+    words = (source / "tests.hex").read_text().splitlines()
+    count, remainder = divmod(len(words), 17)
+    if remainder or count != (1248 if args.dataset == "full" else 12):
+        raise ValueError("Unexpected test image length")
+    old = measure(source, output / "original", count, False)
+    new = measure(source, output / "reuse", count, True)
+    for a, b in zip(old, new):
+        if b["cycles"] >= a["cycles"] or a["retired"] - b["retired"] != 110:
+            raise AssertionError(f"Firmware regression at window {a['window']}")
+
+
+if __name__ == "__main__":
+    main()
