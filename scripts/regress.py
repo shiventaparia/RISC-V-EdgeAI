@@ -41,6 +41,8 @@ if __name__ == "__main__":
     print("Testing pipe5", flush=True)
     simulate("core_tb", PIPE5=1, USE_DSP=1)
     simulate("pipe5_tb")
+    print("Testing pipe5 with overlapping DOT4", flush=True)
+    simulate("core_tb", PIPE5=1, USE_DSP=1, OVERLAP_DOT4=1)
     simulate("pipe5_tb", OVERLAP_DOT4=1)
     for dsp in (0, 1):
         simulate("overlap_tb", USE_DSP=dsp)
