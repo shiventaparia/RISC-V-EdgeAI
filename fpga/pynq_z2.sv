@@ -1,5 +1,5 @@
 // PL-only PYNQ-Z2 demo. The Ethernet PHY supplies the 125 MHz reference.
-module pynq_z2 #(parameter bit FAST = 0) (
+module pynq_z2 #(parameter bit FAST = 0, SELFTEST = 0) (
     input wire clk125, btn0, output wire [3:0] led
 );
     wire feedback, fb, raw_clk, clk, locked;
@@ -15,6 +15,6 @@ module pynq_z2 #(parameter bit FAST = 0) (
     (* ASYNC_REG = "TRUE" *) logic [3:0] startup = 4'hf;
     always_ff @(posedge clk)
         startup <= {startup[2:0], btn0 || !locked};
-    har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST))
+    har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST), .SELFTEST(SELFTEST))
         demo(.clk(clk), .reset(startup[3]), .led(led));
 endmodule

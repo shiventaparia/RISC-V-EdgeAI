@@ -6,14 +6,15 @@ if {$image ni {fixture bandx}} {error "Expected bandx or fixture"}
 set mode [lindex $argv 1]
 if {$mode eq ""} {set mode original}
 set options {}
-if {$mode eq "fast"} {
-    set src [file join $root build profile $image fast]
-    set out [file join $root build pynq-$image-fast]
+if {$mode in {fast selftest}} {
+    set src [file join $root build profile $image $mode]
+    set out [file join $root build pynq-$image-$mode]
     set options [list -generic FAST=1]
+    if {$mode eq "selftest"} {lappend options -generic SELFTEST=1}
 } elseif {$mode eq "original"} {
     set src [file join $root build $image]
     set out [file join $root build pynq-$image]
-} else {error "Expected original or fast"}
+} else {error "Expected original, fast or selftest"}
 file mkdir $out
 foreach item {program.hex data.hex} {
     if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}

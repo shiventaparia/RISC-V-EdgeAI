@@ -8,9 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 INPUT, HIDDEN, SCORES, PREDICTION, MODEL = 0, 24, 40, 64, 68
 WIDTHS = (24, 16, 6)
 SHIFT = 7
+TEST_BASE = 640
+TEST_COUNT = 12
+TEST_STRIDE = 68  # 24 input bytes, 16 hidden bytes, 6 logits and a class word
 
 
-def program(*, reuse=False):
+def program(*, reuse=False, selftest=False):
+    if selftest and not reuse:
+        raise ValueError("Self-test uses the register-reuse firmware")
     code, labels, fixups = [], {}, []
 
     def addi(rd, rs, num):
@@ -44,7 +49,7 @@ def program(*, reuse=False):
             # previous layer has stored all its hidden activations.
             assert len(words) <= 6
             for k in words:
-                lw(14+k, 0, inputs + 4*k)
+                lw(14+k, 2 if selftest and hidden else 0, inputs + 4*k)
         labels[name] = len(code)
         lw(4, 1, 0)
         if reuse:
@@ -85,6 +90,11 @@ def program(*, reuse=False):
             addi(8, 8, 4)
         branch(1, 8, 9, name)
 
+    if selftest:
+        # x2 walks the packed test records. x13 is the exclusive end.
+        addi(2, 0, TEST_BASE)
+        addi(13, 0, TEST_BASE + TEST_COUNT*TEST_STRIDE)
+        labels["window"] = len(code)
     addi(1, 0, MODEL)
     addi(3, 0, 127)
     dense("hidden", INPUT, HIDDEN, SCORES, WIDTHS[0], True)
@@ -93,7 +103,26 @@ def program(*, reuse=False):
     addi(12, 0, 0)
     dense("scores", HIDDEN, SCORES, PREDICTION, WIDTHS[1], False)
     store(11, 8, 2)
+    if selftest:
+        # Compare hidden activations, logits and prediction to the reference.
+        addi(5, 0, HIDDEN)
+        addi(6, 2, HIDDEN)
+        addi(7, 0, MODEL)
+        labels["check"] = len(code)
+        lw(14, 5, 0)
+        lw(15, 6, 0)
+        branch(1, 14, 15, "failure")
+        addi(5, 5, 4)
+        addi(6, 6, 4)
+        branch(1, 5, 7, "check")
+        addi(2, 2, TEST_STRIDE)
+        branch(1, 2, 13, "window")
+        addi(11, 0, 6)  # distinct from all six classes
+        store(11, 8, 2)
     code.append(0x00100073)
+    if selftest:
+        labels["failure"] = len(code)
+        code.append(0x00000073)  # ECALL raises fault and displays 1111
     for index, target in fixups:
         delta = (labels[target] - index) * 4
         assert -4096 <= delta < 4096
@@ -122,8 +151,8 @@ def reference(x, layers):
     return x, scores, scores.index(max(scores))
 
 
-def program_words(*, reuse=False):
-    code = program(reuse=reuse)
+def program_words(*, reuse=False, selftest=False):
+    code = program(reuse=reuse, selftest=selftest)
     if len(code) > 128:
         raise ValueError("Instruction image exceeds board ROM")
     return code + [0x00100073] * (128 - len(code))

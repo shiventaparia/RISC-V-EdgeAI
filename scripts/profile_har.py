@@ -4,7 +4,7 @@ import csv
 import shutil
 from statistics import mean
 
-from har_image import ROOT, program_words
+from har_image import ROOT, TEST_BASE, TEST_COUNT, TEST_STRIDE, program_words
 from regress import simulate
 
 
@@ -17,6 +17,21 @@ def prepare(source, out, reuse):
         raise ValueError("Expected the original firmware in the source directory")
     (out / "program.hex").write_text(
         "".join(f"{word:08x}\n" for word in program_words(reuse=reuse)), encoding="ascii")
+
+
+def prepare_selftest(source, out):
+    out.mkdir(parents=True, exist_ok=True)
+    data = (source / "data.hex").read_text().splitlines()
+    tests = (source / "tests.hex").read_text().splitlines()
+    if len(data) != 256 or len(tests)*4 != TEST_COUNT*TEST_STRIDE:
+        raise ValueError("Expected one replay image and 12 input/output records")
+    words = data[:TEST_BASE//4] + tests
+    words += ["00000000"] * (512-len(words))
+    (out / "data.hex").write_text("\n".join(words)+"\n", encoding="ascii")
+    (out / "program.hex").write_text(
+        "".join(f"{word:08x}\n" for word in program_words(reuse=True, selftest=True)),
+        encoding="ascii")
+    shutil.copyfile(source / "tests.hex", out / "tests.hex")
 
 
 def measure(source, destination, count, reuse, overlap=0, fast_fetch=0):
@@ -51,6 +66,8 @@ def main():
     fast = measure(source, output / "fast", count, True, 1, 1)
     if count == 12:
         simulate("har_system_tb", cwd=output / "fast", FAST=1)
+        prepare_selftest(source, output / "selftest")
+        simulate("board_selftest_tb", cwd=output / "selftest")
     for a, b, c, d in zip(old, new, overlapped, fast):
         if b["cycles"] >= a["cycles"] or a["retired"] - b["retired"] != 110:
             raise AssertionError(f"Firmware regression at window {a['window']}")
