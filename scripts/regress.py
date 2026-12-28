@@ -11,6 +11,7 @@ RTL = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "rtl").glob("*.sv"))
 RTL.append("fpga/har_system.sv")
 RTL.append("fpga/live_classifier.sv")
 RTL.append("fpga/live_system.sv")
+RTL.append("fpga/imu_check.sv")
 
 
 def run(*args, cwd=ROOT, timeout=60):
@@ -35,6 +36,7 @@ if __name__ == "__main__":
     simulate("rv32_alu_tb")
     simulate("dot4_pipe_tb")
     simulate("perf_tb")
+    simulate("imu_status_tb")
     for mode in ("baseline", "lut", "dsp", "perf"):
         print(f"Testing {mode}", flush=True)
         for bench in ("core_tb", "trace_tb", "bus_tb"):

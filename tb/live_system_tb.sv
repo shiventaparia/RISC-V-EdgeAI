@@ -16,6 +16,8 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
     wire [3:0] led;
     live_system #(.QUARTER(Q),.TIMEOUT(TIMEOUT),.SETTLE(SETTLE),.PERIOD(PERIOD))
         dut(clk,reset,scl,sda,scl_low,sda_low,led);
+    wire [3:0] diagnostics;
+    imu_status monitor(clk,reset,dut.error,dut.valid,dut.sample,diagnostics);
 
     logic [95:0] samples [0:40*VECTORS-1];
     logic [31:0] expected [0:17*VECTORS-1];
@@ -146,7 +148,7 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
     endtask
     task automatic check_error;
         repeat(Q+6) @(negedge clk);
-        if (led!==15 || dut.configured || !dut.error || dut.valid)
+        if (led!==15 || diagnostics!==15 || dut.configured || !dut.error || dut.valid)
             $fatal(1,"expected sensor fault, LED=%b",led);
     endtask
     task automatic classify(input integer k);
