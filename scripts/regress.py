@@ -28,6 +28,7 @@ if __name__ == "__main__":
     parser.add_argument("--full-bandx", action="store_true", help="Also test every held-out window")
     args = parser.parse_args()
     real = args.bandx or args.full_bandx
+    run(sys.executable, "scripts/test_capture.py")
     run(sys.executable, "scripts/gen_trace.py")
     simulate("rv32_alu_tb")
     simulate("dot4_pipe_tb")

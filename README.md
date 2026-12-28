@@ -41,4 +41,4 @@ The optional Windows XSim runner targets the ALU and core benches. Local elabora
 
 ## Remaining engineering work
 
-Verify the replay image on a physical board, then connect sensor acquisition and feature preparation. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.
+Verify the replay image on a physical board. The [ESP32 capture tools](docs/capture.md) support collecting new labeled recordings for calibration. Connecting live acquisition to the CPU and validating feature preparation remain open. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.
