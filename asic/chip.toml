@@ -1,0 +1,23 @@
+# chipflow (noslacklabs/tapeout-automation) project config for the DOT4
+# pipelined accelerator macro targeting open IHP SG13G2 via LibreLane.
+[project]
+name = "dot4_pipe"
+top = "dot4_pipe"
+
+[technology]
+id = "librelane"
+pdk = "ihp-sg13g2"
+
+[clock]
+port = "clk"
+period_ns = 10.0
+
+[reset]
+port = "reset"
+active_high = true
+
+[sources]
+files = ["../rtl/dot4_pipe.sv"]
+
+[verification]
+testbench = "../tb/dot4_pipe_tb.sv"
