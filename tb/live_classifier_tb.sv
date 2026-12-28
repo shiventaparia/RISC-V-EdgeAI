@@ -1,16 +1,17 @@
 `timescale 1ns/1ps
-module live_classifier_tb #(parameter VECTORS=48);
-    logic clk=0, reset=1, valid=0;
+module live_classifier_tb #(parameter VECTORS=48, parameter bit USE_CUT_ROM=0);
+    logic clk=0, reset=1, window_clear=0, valid=0;
     always #5 clk=~clk;
     wire ready, done, fault;
     wire [2:0] prediction;
     logic [95:0] samples [0:40*VECTORS-1], row;
     logic [31:0] expected [0:17*VECTORS-1];
-    live_classifier dut(clk,reset,valid,ready,row,done,prediction,fault);
+    live_classifier #(.USE_CUT_ROM(USE_CUT_ROM))
+        dut(clk,reset,window_clear,valid,ready,row,done,prediction,fault);
     integer cycles=0, last, latency, shortest=99999, longest=0;
     always @(posedge clk) begin
         cycles <= cycles + 1;
-        if (cycles > (VECTORS+5)*5000) $fatal(1,"classifier timeout");
+        if (cycles > (VECTORS+5)*8000) $fatal(1,"classifier timeout");
     end
     task automatic feed(input integer base);
         for (integer i=0;i<40;i=i+1) begin
@@ -25,6 +26,7 @@ module live_classifier_tb #(parameter VECTORS=48);
 
     task automatic clear;
         reset=1;
+        window_clear=0;
         repeat(3) @(negedge clk);
         if (done || fault) $fatal(1,"unexpected response during reset");
         reset=0;
@@ -63,9 +65,15 @@ module live_classifier_tb #(parameter VECTORS=48);
         wait(fault || done);
         if (done) $fatal(1,"watchdog failed");
         release dut.system_i.i_ready;
+        // Verify sensor window_clear does NOT silently clear a latched CPU fault.
+        window_clear=1;
+        repeat(4) @(negedge clk);
+        window_clear=0;
+        repeat(4) @(negedge clk);
+        if (!fault) $fatal(1,"window_clear erroneously cleared latched CPU fault");
         clear();
-        $display("LIVE CPU PASS: %0d windows, %0d..%0d clocks including final sample edge",
-                 VECTORS,shortest,longest);
+        $display("LIVE CPU PASS: %0d windows, USE_CUT_ROM=%0d, %0d..%0d clocks including final sample edge",
+                 VECTORS,USE_CUT_ROM,shortest,longest);
         $finish;
     end
 endmodule

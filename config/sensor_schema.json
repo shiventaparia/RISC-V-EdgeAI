@@ -1,0 +1,34 @@
+{
+  "device": "MPU6050",
+  "i2c_address_hex": "0x68",
+  "who_am_i_hex": "0x68",
+  "sample_rate_hz": 20,
+  "poll_period_ms": 50,
+  "window_samples": 40,
+  "axis_order": ["ax", "ay", "az", "gx", "gy", "gz"],
+  "registers": {
+    "pwr_mgmt_1": "0x6b01",
+    "config_dlpf": "0x1a05",
+    "smplrt_div": "0x1909",
+    "accel_config": "0x1c00"
+  },
+  "fpga_live": {
+    "accel_range_g": 2,
+    "accel_lsb_per_g": 16384,
+    "accel_unit": "m/s^2",
+    "gyro_config_hex": "0x1b00",
+    "gyro_range_dps": 250,
+    "gyro_lsb_per_dps": 131,
+    "gyro_unit": "rad/s"
+  },
+  "esp32_capture": {
+    "accel_range_g": 2,
+    "accel_lsb_per_g": 16384,
+    "accel_unit": "m/s^2",
+    "gyro_config_hex": "0x1b08",
+    "gyro_range_dps": 500,
+    "gyro_lsb_per_dps": 65.5,
+    "gyro_unit": "deg/s",
+    "note": "ESP32 records deg/s at +/-500 dps; convert with pi/180 before feeding the BandX model."
+  }
+}

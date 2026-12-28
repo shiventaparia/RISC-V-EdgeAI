@@ -12,6 +12,56 @@ from train_har import SAMPLES, TEST, features, np, quant, raw_windows
 UNIT = np.array([9.80665 / 16384] * 3 + [math.pi / (180 * 131)] * 3)
 OFFSET = 1 << 21
 LIMIT = (1 << 41) - 1
+AFFINE_FRAC = 48
+STD_FRAC = 12
+
+
+def affine_params(mean, std):
+    """Exact Q48 (alpha, beta) pairs for the zero-BRAM algebraic quantizer."""
+    rows = []
+    for i in range(24):
+        u = float(UNIT[i % 6])
+        mult = 40 if i < 12 else (1 if i < 18 else 39)
+        sf = STD_FRAC if 6 <= i < 12 else 0
+        alpha = round(
+            Fraction(32) * Fraction(u)
+            / (Fraction(mult) * Fraction(float(std[i])) * Fraction(1 << sf))
+            * (1 << AFFINE_FRAC)
+        )
+        beta = round(
+            -Fraction(32) * Fraction(float(mean[i])) / Fraction(float(std[i]))
+            * (1 << AFFINE_FRAC)
+        )
+        if not (0 <= alpha < (1 << 48)) or not (-(1 << 63) <= beta < (1 << 63)):
+            raise ValueError(f"Affine parameter overflow at feature {i}: alpha={alpha}, beta={beta}")
+        rows.append((alpha, beta))
+    return rows
+
+
+def check_affine(raw, params, expected):
+    x = raw.astype(np.int64)
+    total = x.sum(1)
+    metrics = np.hstack((
+        total,
+        SAMPLES * (x * x).sum(1) - total ** 2,
+        np.ptp(x, axis=1),
+        np.abs(np.diff(x, axis=1)).sum(1),
+    ))
+    half = 1 << (AFFINE_FRAC - 1)
+    mask = (1 << AFFINE_FRAC) - 1
+    actual = np.empty_like(expected)
+    for i, (alpha, beta) in enumerate(params):
+        for k in range(len(metrics)):
+            mv = int(metrics[k, i])
+            if 6 <= i < 12:
+                mv = math.isqrt(mv << (2 * STD_FRAC))
+            acc = mv * alpha + beta
+            q = acc >> AFFINE_FRAC
+            r = acc & mask
+            if r > half or (r == half and (q & 1)):
+                q += 1
+            actual[k, i] = min(max(q, -128), 127)
+    np.testing.assert_array_equal(actual, expected)
 
 
 def threshold(index, code, mean, std):
@@ -115,6 +165,8 @@ def prepare(dataset):
     expected = quant((features(raw*UNIT)-mean)/std, 32)
     cuts = table(mean, std)
     check_table(raw, cuts, expected)
+    params = affine_params(mean, std)
+    check_affine(raw, params, expected)
     write_image(out, layers, expected.tolist())
     if dataset == "bandx":
         prior = ROOT / "build/bandx/full/tests.hex"
@@ -126,6 +178,10 @@ def prepare(dataset):
     (out / "program.hex").write_text("".join(f"{v:08x}\n" for v in program_words(reuse=True)),
                                      encoding="ascii")
     (out / "cuts.hex").write_text("".join(f"{v:011x}\n" for v in cuts.flat), encoding="ascii")
+    (out / "params.hex").write_text(
+        "".join(f"{a & ((1<<48)-1):012x}{b & ((1<<64)-1):016x}\n" for a, b in params),
+        encoding="ascii",
+    )
     with (out / "raw.hex").open("w", encoding="ascii") as f:
         for row in raw.reshape(-1, 6):
             f.write("".join(f"{v & 65535:04x}" for v in reversed(row))+"\n")
@@ -143,7 +199,11 @@ if __name__ == "__main__":
     directory, count = prepare(args.dataset)
     if args.simulate or args.nominal:
         from regress import simulate
-        for top in ("imu_features_tb", "live_classifier_tb", "live_system_tb"):
-            simulate(top, cwd=directory, VECTORS=count, timeout=600)
+        for use_rom in (0, 1):
+            simulate("imu_features_tb", cwd=directory, VECTORS=count,
+                     USE_CUT_ROM=use_rom, timeout=600)
+        simulate("live_classifier_tb", cwd=directory, VECTORS=count,
+                 USE_CUT_ROM=0, timeout=600)
+        simulate("live_system_tb", cwd=directory, VECTORS=count, timeout=600)
         if args.nominal:
             simulate("live_system_tb", cwd=directory, VECTORS=count, NOMINAL=1, timeout=1200)

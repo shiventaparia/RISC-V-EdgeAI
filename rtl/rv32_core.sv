@@ -24,6 +24,7 @@ module rv32_core #(
     wire [31:0] a, b, imm, alu_y, dot_y;
     wire [3:0] alu_op;
     wire decoded, alu_valid;
+    wire _unused_alu_valid = alu_valid;
     wire [31:0] counter_value;
     // CSRRS rd, 0xcc0..0xcc5, x0 only. All writes and other SYSTEM ops fault.
     wire read_counter = PERF_COUNTERS && op == 7'h73 && ir[19:12] == 8'h02 &&

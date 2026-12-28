@@ -64,6 +64,7 @@ module rv32_pipe5 #(
     wire [31:0] target = op == 7'h67 ? (addr & 32'hfffffffe) : relative;
     wire [31:0] alu_y, dot_y;
     wire alu_valid;
+    wire _unused_alu_valid = alu_valid;
     rv32_alu alu(ex_a, op == 7'h13 ? ex_imm : ex_b, ex_alu_op, alu_y, alu_valid);
     logic taken;
     logic [31:0] result;

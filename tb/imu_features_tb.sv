@@ -1,16 +1,17 @@
 `timescale 1ns/1ps
-module imu_features_tb #(parameter VECTORS=48);
+module imu_features_tb #(parameter VECTORS=48, parameter bit USE_CUT_ROM=0);
     logic clk=0, reset=1, valid=0, take=0;
     always #5 clk=~clk;
     wire ready, done;
     wire [191:0] features;
     logic [95:0] samples [0:40*VECTORS-1], row;
     logic [31:0] expected [0:17*VECTORS-1];
-    imu_features dut(clk,reset,valid,ready,row,done,take,features);
-    integer cycles=0, last;
+    imu_features #(.USE_CUT_ROM(USE_CUT_ROM))
+        dut(clk,reset,valid,ready,row,done,take,features);
+    integer cycles=0, last, lat, exp_lat;
     always @(posedge clk) begin
         cycles <= cycles + 1;
-        if (cycles > (VECTORS+5)*1600) $fatal(1,"feature timeout");
+        if (cycles > (VECTORS+5)*4000) $fatal(1,"feature timeout");
     end
     task automatic feed(input integer base, input integer n);
         for (integer i=0;i<n;i=i+1) begin
@@ -48,10 +49,14 @@ module imu_features_tb #(parameter VECTORS=48);
         feed(40,40);
         wait(done);
         clear();
+        exp_lat = 0;
         for (integer k=0;k<VECTORS;k=k+1) begin
             feed(k*40,40);
             while (!done) @(negedge clk);
-            if (cycles-last != 469) $fatal(1,"unexpected latency %d",cycles-last);
+            lat = cycles - last;
+            if (USE_CUT_ROM && lat != 469) $fatal(1,"unexpected ROM latency %d",lat);
+            if (k == 0) exp_lat = lat;
+            else if (lat != exp_lat) $fatal(1,"variable latency %d vs %d",lat,exp_lat);
             repeat (1+k%7) begin
                 @(negedge clk);
                 if (!done || ready) $fatal(1,"output not held");
@@ -65,8 +70,8 @@ module imu_features_tb #(parameter VECTORS=48);
             take=0;
             if (done || !ready) $fatal(1,"handshake");
         end
-        $display("FEATURE PASS: %0d windows, %0d bytes, 469 clocks including last sample edge",
-                 VECTORS,VECTORS*24);
+        $display("FEATURE PASS: %0d windows, %0d bytes, USE_CUT_ROM=%0d, %0d clocks including last sample edge",
+                 VECTORS,VECTORS*24,USE_CUT_ROM,exp_lat);
         $finish;
     end
 endmodule

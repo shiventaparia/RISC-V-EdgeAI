@@ -1,18 +1,24 @@
 // A failed sample invalidates both the in-flight window and the old display.
+// A fatal CPU fault latches independently of sensor recovery until reset.
 module live_system #(
-    parameter integer QUARTER=250, TIMEOUT=8000, SETTLE=10000000, PERIOD=5000000
+    parameter integer QUARTER=250, TIMEOUT=8000, SETTLE=10000000, PERIOD=5000000,
+    parameter integer STALE_LIMIT=1, STUCK_LIMIT=16,
+    parameter bit USE_CUT_ROM=0
 ) (
     input wire clk, reset, scl_in, sda_in,
     output wire scl_low, sda_low,
     output logic [3:0] led
 );
-    wire ready, valid, configured, error, done, fault;
+    wire ready, valid, configured, error, saturated, done, fault;
     wire [95:0] sample;
     wire [2:0] prediction;
-    mpu6050 #(.QUARTER(QUARTER),.TIMEOUT(TIMEOUT),.SETTLE(SETTLE),.PERIOD(PERIOD))
-        sensor(clk,reset,scl_in,sda_in,scl_low,sda_low,ready,valid,sample,configured,error);
-    live_classifier classifier(clk,reset || !configured,valid,ready,sample,
-                               done,prediction,fault);
+    wire _unused_sat = saturated;
+    mpu6050 #(.QUARTER(QUARTER),.TIMEOUT(TIMEOUT),.SETTLE(SETTLE),.PERIOD(PERIOD),
+              .STALE_LIMIT(STALE_LIMIT),.STUCK_LIMIT(STUCK_LIMIT))
+        sensor(clk,reset,scl_in,sda_in,scl_low,sda_low,ready,valid,sample,
+               configured,error,saturated);
+    live_classifier #(.USE_CUT_ROM(USE_CUT_ROM))
+        classifier(clk,reset,!configured,valid,ready,sample,done,prediction,fault);
     logic [4:0] progress;
     always_ff @(posedge clk) begin
         if (reset) begin
