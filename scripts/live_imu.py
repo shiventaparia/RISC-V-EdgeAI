@@ -125,5 +125,10 @@ def prepare(dataset):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset", choices=["fixture", "bandx"])
+    parser.add_argument("--simulate", action="store_true")
     args = parser.parse_args()
-    prepare(args.dataset)
+    directory, count = prepare(args.dataset)
+    if args.simulate:
+        from regress import simulate
+        for top in ("imu_features_tb", "live_classifier_tb"):
+            simulate(top, cwd=directory, VECTORS=count, timeout=600)

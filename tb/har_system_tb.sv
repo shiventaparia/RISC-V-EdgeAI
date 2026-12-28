@@ -4,7 +4,7 @@ module har_system_tb #(parameter FAST=0);
     always #5 clk=~clk;
     wire [3:0] led;
     logic [31:0] expected[0:203];
-    har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST)) dut(clk,reset,led);
+    har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST)) dut(clk,reset,led,1'b0,3'd0,32'd0);
     integer cycles;
     initial begin
         $readmemh("tests.hex",expected);

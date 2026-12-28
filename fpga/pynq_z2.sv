@@ -16,5 +16,6 @@ module pynq_z2 #(parameter bit FAST = 0, SELFTEST = 0) (
     always_ff @(posedge clk)
         startup <= {startup[2:0], btn0 || !locked};
     har_system #(.OVERLAP_DOT4(FAST), .FAST_FETCH(FAST), .SELFTEST(SELFTEST))
-        demo(.clk(clk), .reset(startup[3]), .led(led));
+        demo(.clk(clk), .reset(startup[3]), .led(led),
+             .load_input(1'b0), .input_word(3'd0), .input_data(32'd0));
 endmodule

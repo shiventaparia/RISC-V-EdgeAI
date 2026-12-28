@@ -7,7 +7,11 @@ module har_system #(
     parameter bit SELFTEST = 0
 ) (
     input wire clk, reset,
-    output logic [3:0] led
+    output logic [3:0] led,
+    // Only used by the live frontend while the CPU is in reset.
+    input wire load_input,
+    input wire [2:0] input_word,
+    input wire [31:0] input_data
 );
     logic [31:0] rom [0:127];
     localparam integer ADDR_BITS = SELFTEST ? 11 : 10;
@@ -41,11 +45,15 @@ module har_system #(
 
     // Read on request, acknowledge on the following cycle. Do not issue
     // duplicate stores when valid stays asserted until the handshake.
+    wire loading = reset && load_input && input_word < 6;
+    wire [ADDR_BITS-3:0] wr_addr = loading ? input_word : addr[ADDR_BITS-1:2];
+    wire [31:0] wr_data = loading ? input_data : wd;
+    wire [3:0] wr_en = loading ? 4'hf :
+                       (valid && d_ready && addr < (1 << ADDR_BITS)) ? strobe : 4'd0;
     always_ff @(posedge clk) begin
         data <= ram[addr[ADDR_BITS-1:2]];
-        if (valid && d_ready && addr < (1 << ADDR_BITS))
-            for (integer i=0; i<4; i=i+1)
-                if (strobe[i]) ram[addr[ADDR_BITS-1:2]][i*8 +: 8] <= wd[i*8 +: 8];
+        for (integer i=0; i<4; i=i+1)
+            if (wr_en[i]) ram[wr_addr][i*8 +: 8] <= wr_data[i*8 +: 8];
     end
     always_ff @(posedge clk) begin
         if (reset) begin

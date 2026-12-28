@@ -9,6 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RTL = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "rtl").glob("*.sv"))
 RTL.append("fpga/har_system.sv")
+RTL.append("fpga/live_classifier.sv")
 
 
 def run(*args, cwd=ROOT, timeout=60):
