@@ -1,6 +1,7 @@
-CC      ?= riscv64-unknown-elf-gcc
-OBJCOPY ?= riscv64-unknown-elf-objcopy
-CFLAGS  ?= -march=rv32i -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall -Wextra
+CROSS   ?= riscv64-unknown-elf-
+CC      := $(CROSS)gcc
+OBJCOPY := $(CROSS)objcopy
+CFLAGS  ?= -march=rv32i_zicsr -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall -Wextra
 
 all: build/har.elf build/har.hex
 
