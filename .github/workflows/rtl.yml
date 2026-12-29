@@ -21,8 +21,8 @@ jobs:
         run: python3 scripts/profile_har.py fixture
       - name: Compare RV32I, single lane, DOT2, DOT4 and accumulation
         run: python3 scripts/compare_har.py fixture
-      - name: Check raw samples, feature bytes, repeated CPU runs and I2C fault recovery
-        run: /usr/bin/python3 scripts/live_imu.py fixture --simulate
+      - name: Check sensor schema, zero-BRAM extractor, repeated CPU runs and I2C fault recovery
+        run: make live PYTHON=/usr/bin/python3
       - name: Prove DOT4 control alignment, I2C timeout and DOT4 equivalence
         run: make formal
       - name: Check technology-independent synthesis of the five-stage core

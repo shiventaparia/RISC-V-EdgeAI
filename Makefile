@@ -28,7 +28,9 @@ profile:
 	$(PYTHON) scripts/compare_har.py fixture
 
 live:
+	$(PYTHON) scripts/check_sensor_schema.py
 	$(PYTHON) scripts/live_imu.py fixture --simulate
+	$(PYTHON) scripts/compare_features_area.py
 
 formal:
 	$(YOSYS) -q -c scripts/check_overlap.tcl
