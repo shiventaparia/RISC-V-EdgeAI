@@ -1,4 +1,4 @@
-name: ASIC signoff (chipflow / LibreLane)
+name: ASIC development build (chipflow / LibreLane)
 # Manual trigger: installs the pinned chipflow Docker/LibreLane toolchain
 # from noslacklabs/tapeout-automation to build GDSII, DRC/LVS, OpenSTA corners,
 # and SDF-annotated post-route simulation for dot4_pipe on IHP SG13G2.
@@ -16,14 +16,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: noslacklabs/tapeout-automation
+          ref: dc25931050432543ca2094a08e32d20db60f7f99
           path: .chipflow
+          persist-credentials: false
+      - name: Stage the canonical RTL and check the isolated macro
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog make
+          make asic-test
+          PYTHONPATH=.chipflow/tools/chipflow python3 -m chipflow validate build/asic/chip.toml --structure-only
       - name: Build chipflow open toolchain Docker image
         run: docker build -f .chipflow/docker/Dockerfile -t chipflow-open .chipflow
       - name: Run chipflow LibreLane build and report
         run: |
-          docker run --rm -v "$PWD:/work" -w /work chipflow-open \
-            chipflow build asic/chip.toml --json > build_chipflow.json || true
-          cat build_chipflow.json
+          set -o pipefail
+          docker run --network none --rm -v "$PWD/build/asic:/work" -w /work chipflow-open \
+            chipflow build chip.toml --json | tee build_chipflow.json
       - name: Upload chipflow ASIC report
         if: always()
         uses: actions/upload-artifact@v4
@@ -31,5 +38,5 @@ jobs:
           name: chipflow-ihp-dot4-report
           path: |
             build_chipflow.json
-            asic/builds/
-          if-no-files-found: ignore
+            build/asic/builds/
+          if-no-files-found: error

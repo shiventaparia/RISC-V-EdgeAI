@@ -39,6 +39,15 @@ module rvfi_rv32_pipe5 (
     assign rvfi_order = order;
 
 `ifdef FORMAL
+    logic past_valid = 1'b0;
+    always @(posedge clk) begin
+        past_valid <= 1'b1;
+        if (past_valid) begin
+            if ($past(reset)) assert (rvfi_order == 0);
+            else if ($past(rvfi_valid)) assert (rvfi_order == $past(rvfi_order) + 64'd1);
+            else assert (rvfi_order == $past(rvfi_order));
+        end
+    end
     always @* begin
         if (reset) begin
             assert (!rvfi_valid);
@@ -48,6 +57,7 @@ module rvfi_rv32_pipe5 (
         if (rvfi_valid && rvfi_rd_addr == 5'd0) begin
             assert (rvfi_rd_wdata == 32'd0);
         end
+        if (!rvfi_valid) assert (rvfi_rd_addr == 0 && rvfi_rd_wdata == 0);
     end
 `endif
 endmodule

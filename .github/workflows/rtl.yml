@@ -29,6 +29,10 @@ jobs:
         run: make formal
       - name: Check technology-independent synthesis of the five-stage core
         run: make portable
+      - name: Exercise the standalone DOT4 macro
+        run: make asic-test
+      - name: Exercise every byte triple in the packed dual multiplier
+        run: make dual-exhaustive
       - name: Run Verilator lint and coverage
         run: |
           make lint
@@ -52,12 +56,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install RISC-V GCC and Icarus Verilog
         run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf iverilog make python3
-      - name: Build C firmware with DOT4 inline asm intrinsic
-        run: make -C fw
-      - name: Run compiled C firmware ELF on edgeai_soc
-        run: |
-          mkdir -p build/soc
-          cp fw/build/har.hex build/soc/soc_prog.hex
-          python3 -c 'import pathlib; pathlib.Path("build/soc/soc_data.hex").write_text("00000000\n"*1024)'
-          iverilog -g2012 -s soc_tb -o build/soc_c_tb rtl/*.sv fpga/edgeai_soc.sv tb/soc_tb.sv
-          vvp build/soc_c_tb
+      - name: Compile the C DOT4 firmware and check its interrupts and serial output
+        run: make firmware
