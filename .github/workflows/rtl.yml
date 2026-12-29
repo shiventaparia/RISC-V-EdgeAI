@@ -21,18 +21,26 @@ jobs:
         run: python3 scripts/profile_har.py fixture
       - name: Compare RV32I, single lane, DOT2, DOT4 and accumulation
         run: python3 scripts/compare_har.py fixture
-      - name: Check raw samples, feature bytes, repeated CPU runs and I2C fault recovery
-        run: /usr/bin/python3 scripts/live_imu.py fixture --simulate
-      - name: Prove DOT4 control alignment, I2C timeout and DOT4 equivalence
+      - name: Check sensor schema, zero-BRAM extractor, repeated CPU runs and I2C fault recovery
+        run: make live PYTHON=/usr/bin/python3
+      - name: Run MMIO SoC IRQ, UART TX and Zicntr test
+        run: make soc
+      - name: Prove DOT4 control alignment, I2C timeout, DOT4 equivalence and WP486 packing
         run: make formal
       - name: Check technology-independent synthesis of the five-stage core
         run: make portable
+      - name: Exercise the standalone DOT4 macro
+        run: make asic-test
+      - name: Exercise every byte triple in the packed dual multiplier
+        run: make dual-exhaustive
       - name: Run Verilator lint and coverage
         run: |
           make lint
           make coverage
       - name: Verify mutation suite kills all injected bugs
         run: make mutate
+      - name: Check metrics ledger and SVG artifacts
+        run: make metrics
       - name: Upload coverage summary
         if: always()
         uses: actions/upload-artifact@v4
@@ -40,3 +48,13 @@ jobs:
           name: verilator-coverage
           path: build/coverage/
           if-no-files-found: ignore
+
+  c-firmware:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RISC-V GCC and Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf iverilog make python3
+      - name: Compile the C DOT4 firmware and check its interrupts and serial output
+        run: make firmware

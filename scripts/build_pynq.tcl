@@ -20,9 +20,11 @@ if {$mode eq "energy"} {
     set files {}
 } elseif {$mode eq "live"} {
     set src [file join $root build live $image]
-    set out [file join $root build pynq-$image-live]
+    set out [file join $root build pynq-$image-live-q48]
     set top pynq_live
-    lappend files cuts.hex
+    # The default live extractor reads 24 packed Q48 parameter pairs.
+    # An uninitialized parameter ROM can otherwise still meet timing.
+    lappend files params.hex
 } elseif {$mode in {fast selftest}} {
     set src [file join $root build profile $image $mode]
     set out [file join $root build pynq-$image-$mode]
@@ -35,6 +37,15 @@ if {$mode eq "energy"} {
 file mkdir $out
 foreach item $files {
     if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}
+    if {$item eq "params.hex"} {
+        set fd [open [file join $src $item] r]
+        set rows [split [string trim [read $fd]] "\n"]
+        close $fd
+        if {[llength $rows] != 24} {error "Expected 24 Q48 pairs"}
+        foreach row $rows {
+            if {![regexp {^[[:xdigit:]]{28}$} $row]} {error "Invalid 112-bit Q48 parameter"}
+        }
+    }
     file copy -force [file join $src $item] [file join $out $item]
 }
 cd $out

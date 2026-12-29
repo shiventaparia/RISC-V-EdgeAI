@@ -62,3 +62,19 @@ puts "FALLBACK_50 WNS=$setup WHS=$hold"
 if {$setup < 0 || $hold < 0} {error "50 MHz timing failed"}
 if {$dsps != $expected_dsp} {error "Expected $expected_dsp DSP48E1 cells, found $dsps"}
 if {$config ne "baseline" && ($wns < 0 || $whs < 0)} {error "100 MHz timing failed"}
+
+# Optional binary-search post-route Fmax sweep (set FMAX_SWEEP=1 in environment).
+if {[info exists env(FMAX_SWEEP)] && $env(FMAX_SWEEP) eq "1"} {
+    set lo 50.0
+    set hi 250.0
+    for {set i 0} {$i < 12} {incr i} {
+        set mid [expr {($lo + $hi) / 2.0}]
+        set per [expr {1000.0 / $mid}]
+        create_clock -name cpu -period $per [get_ports clk]
+        set_input_delay 2 -clock cpu [get_ports {reset i_ready i_data* d_ready d_rdata*}]
+        set_output_delay 2 -clock cpu [all_outputs]
+        set s [get_property SLACK [get_timing_paths -delay_type max]]
+        if {$s >= 0.0} {set lo $mid} else {set hi $mid}
+    }
+    puts "FMAX_EST config=$config fmax_mhz=[format %.2f $lo]"
+}

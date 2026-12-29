@@ -47,11 +47,11 @@ module pynq_imu_check (
     inout wire scl, sda,
     output wire [3:0] led
 );
-    wire clk, reset, scl_low, sda_low, valid, configured, error;
+    wire clk, reset, scl_low, sda_low, valid, configured, error, saturated;
     wire [95:0] sample;
     pynq_clock source(clk125,btn0,clk,reset);
     assign scl = scl_low ? 1'b0 : 1'bz;
     assign sda = sda_low ? 1'b0 : 1'bz;
-    mpu6050 sensor(clk,reset,scl,sda,scl_low,sda_low,1'b1,valid,sample,configured,error);
+    mpu6050 sensor(clk,reset,scl,sda,scl_low,sda_low,1'b1,valid,sample,configured,error,saturated);
     imu_status monitor(clk,reset,error,valid,sample,led);
 endmodule

@@ -1,0 +1,49 @@
+# Stage this file with the canonical RTL using make asic-test.
+# These are development constraints, not physical measurements.
+schema_version = 1
+
+[project]
+name = "dot4_pipe"
+top = "dot4_pipe"
+sources = ["rtl/dot4_pipe.sv"]
+
+[technology]
+id = "librelane"
+pdk = "ihp-sg13g2"
+scl = "sg13g2_stdcell"
+mode = "development"
+
+[clock]
+port = "clk"
+period_ns = 10.0
+transition_ns = 0.15
+uncertainty_ns = 0.25
+
+[reset]
+port = "reset"
+kind = "synchronous"
+active = "high"
+
+[io]
+input_transition_ns = 0.2
+inputs = [
+    { port = "reset", min_ns = 0.5, max_ns = 2.0 },
+    { port = "in_valid", min_ns = 0.5, max_ns = 2.0 },
+    { port = "a", width = 32, min_ns = 0.5, max_ns = 2.0 },
+    { port = "b", width = 32, min_ns = 0.5, max_ns = 2.0 },
+]
+outputs = [
+    { port = "out_valid", min_ns = 0.5, max_ns = 2.0, load_pf = 0.006 },
+    { port = "y", width = 32, min_ns = 0.5, max_ns = 2.0, load_pf = 0.006 },
+]
+
+[floorplan]
+die_um = [520.0, 520.0]
+target_density_pct = 50.0
+
+[verification]
+rtl_tests = [{ testbench = "tb/macro_tb.v", expected_passes = 6, instance = "macro_tb.dut" }]
+
+[build]
+root = "builds"
+timeout_seconds = 3600.0

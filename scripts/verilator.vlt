@@ -1,16 +1,8 @@
 `verilator_config
-// Pre-existing warnings tracked explicitly so CI catches any NEW warning.
-// Hardware/RTL cleanup PRs will shrink this waiver list.
+// Multi-module FPGA wrapper filenames contain helper/top pairs.
 lint_off -rule DECLFILENAME -file "*fpga/live_system.sv"
 lint_off -rule DECLFILENAME -file "*fpga/imu_check.sv"
 lint_off -rule DECLFILENAME -file "*fpga/pynq_z2.sv"
-lint_off -rule UNUSEDSIGNAL -file "*rtl/rv32_pipe5.sv" -match "*alu_valid*"
-lint_off -rule UNUSEDSIGNAL -file "*rtl/rv32_core.sv" -match "*alu_valid*"
-lint_off -rule UNUSEDSIGNAL -file "*rtl/mpu6050.sv" -match "*data*"
-lint_off -rule UNUSEDSIGNAL -file "*rtl/imu_features.sv" -match "*product*"
-lint_off -rule WIDTH -file "*fpga/har_system.sv"
-lint_off -rule WIDTH -file "*rtl/imu_i2c.sv"
-lint_off -rule WIDTH -file "*rtl/imu_features.sv"
-lint_off -rule WIDTH -file "*rtl/mpu6050.sv"
+// Top-level simulation/FPGA wrappers intentionally leave unused status pins open.
 lint_off -rule UNUSEDPARAM -file "*fpga/*"
 lint_off -rule UNUSEDSIGNAL -file "*fpga/*"

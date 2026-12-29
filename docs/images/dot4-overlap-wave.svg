@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="230" viewBox="0 0 760 230" font-family="ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif">
+<rect width="760" height="230" fill="#0d1117" rx="8"/>
+<text x="380.0" y="28" fill="#e6edf3" font-size="16" font-weight="600" text-anchor="middle">rv32_pipe5 Overlapping DOT4 Pipeline (1-cycle issue, RAW hazard waits for WB)</text>
+<text x="163.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T0</text>
+<text x="229.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T1</text>
+<text x="295.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T2</text>
+<text x="361.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T3</text>
+<text x="427.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T4</text>
+<text x="493.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T5</text>
+<text x="559.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T6</text>
+<text x="625.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T7</text>
+<text x="691.0" y="52" fill="#8b949e" font-size="11" text-anchor="middle">T8</text>
+<text x="120" y="81" fill="#c9d1d9" font-size="12" text-anchor="end">IF</text>
+<rect x="132" y="64" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="163.0" y="80" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#0</text>
+<rect x="198" y="64" width="62" height="24" rx="4" fill="#388bfd"/>
+<text x="229.0" y="80" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#1</text>
+<rect x="264" y="64" width="62" height="24" rx="4" fill="#58a6ff"/>
+<text x="295.0" y="80" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">DOT4#2</text>
+<rect x="330" y="64" width="62" height="24" rx="4" fill="#3fb950"/>
+<text x="361.0" y="80" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">ADD*</text>
+<rect x="396" y="64" width="62" height="24" rx="4" fill="#6e7681"/>
+<text x="427.0" y="80" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">stall</text>
+<rect x="462" y="64" width="62" height="24" rx="4" fill="#3fb950"/>
+<text x="493.0" y="80" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">ADD*</text>
+<rect x="528" y="64" width="62" height="24" rx="4" fill="#6e7681"/>
+<text x="559.0" y="80" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">stall</text>
+<rect x="594" y="64" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="625.0" y="80" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#3</text>
+<text x="120" y="111" fill="#c9d1d9" font-size="12" text-anchor="end">ID (issue)</text>
+<rect x="198" y="94" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="229.0" y="110" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#0</text>
+<rect x="264" y="94" width="62" height="24" rx="4" fill="#388bfd"/>
+<text x="295.0" y="110" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#1</text>
+<rect x="330" y="94" width="62" height="24" rx="4" fill="#58a6ff"/>
+<text x="361.0" y="110" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">DOT4#2</text>
+<rect x="396" y="94" width="62" height="24" rx="4" fill="#d29922"/>
+<text x="427.0" y="110" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">wait WB</text>
+<rect x="462" y="94" width="62" height="24" rx="4" fill="#d29922"/>
+<text x="493.0" y="110" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">wait WB</text>
+<rect x="528" y="94" width="62" height="24" rx="4" fill="#3fb950"/>
+<text x="559.0" y="110" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">ADD*</text>
+<rect x="594" y="94" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="625.0" y="110" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#3</text>
+<text x="120" y="141" fill="#c9d1d9" font-size="12" text-anchor="end">EX (mul)</text>
+<rect x="264" y="124" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="295.0" y="140" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#0</text>
+<rect x="330" y="124" width="62" height="24" rx="4" fill="#388bfd"/>
+<text x="361.0" y="140" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#1</text>
+<rect x="396" y="124" width="62" height="24" rx="4" fill="#58a6ff"/>
+<text x="427.0" y="140" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">DOT4#2</text>
+<rect x="462" y="124" width="62" height="24" rx="4" fill="#21262d"/>
+<text x="493.0" y="140" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">bubble</text>
+<rect x="528" y="124" width="62" height="24" rx="4" fill="#21262d"/>
+<text x="559.0" y="140" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">bubble</text>
+<rect x="594" y="124" width="62" height="24" rx="4" fill="#3fb950"/>
+<text x="625.0" y="140" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">ADD*</text>
+<rect x="660" y="124" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="691.0" y="140" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#3</text>
+<text x="120" y="171" fill="#c9d1d9" font-size="12" text-anchor="end">MEM (sum)</text>
+<rect x="330" y="154" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="361.0" y="170" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#0</text>
+<rect x="396" y="154" width="62" height="24" rx="4" fill="#388bfd"/>
+<text x="427.0" y="170" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#1</text>
+<rect x="462" y="154" width="62" height="24" rx="4" fill="#58a6ff"/>
+<text x="493.0" y="170" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">DOT4#2</text>
+<rect x="528" y="154" width="62" height="24" rx="4" fill="#21262d"/>
+<text x="559.0" y="170" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">bubble</text>
+<rect x="594" y="154" width="62" height="24" rx="4" fill="#21262d"/>
+<text x="625.0" y="170" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">bubble</text>
+<rect x="660" y="154" width="62" height="24" rx="4" fill="#3fb950"/>
+<text x="691.0" y="170" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">ADD*</text>
+<text x="120" y="201" fill="#c9d1d9" font-size="12" text-anchor="end">WB (commit)</text>
+<rect x="396" y="184" width="62" height="24" rx="4" fill="#1f6feb"/>
+<text x="427.0" y="200" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#0</text>
+<rect x="462" y="184" width="62" height="24" rx="4" fill="#388bfd"/>
+<text x="493.0" y="200" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">DOT4#1</text>
+<rect x="528" y="184" width="62" height="24" rx="4" fill="#58a6ff"/>
+<text x="559.0" y="200" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">DOT4#2</text>
+<rect x="594" y="184" width="62" height="24" rx="4" fill="#21262d"/>
+<text x="625.0" y="200" fill="#f0f6fc" font-size="11" font-weight="600" text-anchor="middle">bubble</text>
+</svg>

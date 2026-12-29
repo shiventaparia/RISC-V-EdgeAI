@@ -5,7 +5,7 @@ YOSYS ?= yosys
 
 RTL := $(sort $(wildcard rtl/*.sv))
 
-.PHONY: all regress diff profile live formal lint coverage mutate portable ci clean
+.PHONY: all regress diff profile live soc formal lint coverage mutate portable metrics ci clean
 
 all: ci
 
@@ -28,12 +28,34 @@ profile:
 	$(PYTHON) scripts/compare_har.py fixture
 
 live:
+	$(PYTHON) scripts/check_sensor_schema.py
 	$(PYTHON) scripts/live_imu.py fixture --simulate
+	$(PYTHON) scripts/compare_features_area.py
+
+soc:
+	$(PYTHON) scripts/gen_soc_test.py
+	$(IVERILOG) -g2012 -s soc_tb -o build/soc_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
+	$(VVP) build/soc_tb
+	$(IVERILOG) -g2012 -Psoc_tb.ACK_PUSH=1 -s soc_tb -o build/soc_edge_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
+	$(VVP) build/soc_edge_tb
+
+.PHONY: firmware
+firmware:
+	$(MAKE) -C fw
+	mkdir -p build/soc_c
+	cp fw/build/har.hex build/soc_c/soc_prog.hex
+	$(PYTHON) -c 'from pathlib import Path; Path("build/soc_c/soc_data.hex").write_text("00000000\n"*1024)'
+	$(IVERILOG) -g2012 -DC_FIRMWARE -s soc_tb -o build/soc_c_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
+	$(VVP) build/soc_c_tb
+	$(IVERILOG) -g2012 -DC_FIRMWARE -Psoc_tb.ACK_PUSH=1 -s soc_tb -o build/soc_c_edge_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
+	$(VVP) build/soc_c_edge_tb
 
 formal:
 	$(YOSYS) -q -c scripts/check_overlap.tcl
 	$(YOSYS) -q -c scripts/check_i2c.tcl
 	$(YOSYS) -q -c scripts/check_dot4_equiv.tcl
+	$(YOSYS) -q -c scripts/check_dot4_dual.tcl
+	$(YOSYS) -q -c scripts/check_rvfi.tcl
 
 lint:
 	$(PYTHON) scripts/verilator_check.py lint
@@ -41,13 +63,31 @@ lint:
 coverage:
 	$(PYTHON) scripts/verilator_check.py coverage
 
+.PHONY: dual-exhaustive
+dual-exhaustive:
+	mkdir -p build/dual
+	verilator --cc --exe --build --top-module dot4_dual_dsp --Mdir build/dual rtl/dot4_dual_dsp.sv $(CURDIR)/tb/dual_exhaustive.cpp
+	build/dual/Vdot4_dual_dsp
+
 mutate:
 	$(PYTHON) scripts/mutate_check.py
 
 portable:
 	$(YOSYS) -q scripts/portable.ys
 
-ci: regress diff profile live formal lint coverage mutate portable
+metrics:
+	$(PYTHON) scripts/check_metrics.py
+
+.PHONY: asic-test
+asic-test:
+	mkdir -p build/asic/rtl build/asic/tb
+	cp asic/chip.toml build/asic/
+	cp rtl/dot4_pipe.sv build/asic/rtl/
+	cp asic/macro_tb.v build/asic/tb/
+	$(IVERILOG) -g2012 -s macro_tb -o build/macro_tb build/asic/rtl/dot4_pipe.sv build/asic/tb/macro_tb.v
+	$(VVP) build/macro_tb
+
+ci: regress diff profile live soc formal lint coverage mutate portable metrics asic-test dual-exhaustive
 
 clean:
 	rm -rf build

@@ -13,6 +13,11 @@ module imu_i2c #(
     input wire scl_in, sda_in,
     output logic scl_low, sda_low
 );
+    localparam integer DIV_W = $clog2(QUARTER+1);
+    localparam integer TO_W  = $clog2(TIMEOUT+1);
+    localparam [DIV_W-1:0] DIV_MAX = QUARTER[DIV_W-1:0] - {{(DIV_W-1){1'b0}}, 1'b1};
+    localparam [TO_W-1:0]  TO_INIT = TIMEOUT[TO_W-1:0];
+
     (* ASYNC_REG="TRUE" *) logic [1:0] scl_sync, sda_sync;
     always_ff @(posedge clk) begin
         scl_sync <= {scl_sync[0],scl_in};
@@ -27,8 +32,8 @@ module imu_i2c #(
     localparam [2:0] ADDRESS=0, POINTER=1, WRITE=2, READ_ADDR=3, READ=4;
     logic [4:0] state;
     logic [2:0] phase;
-    logic [$clog2(QUARTER+1)-1:0] divider;
-    logic [$clog2(TIMEOUT+1)-1:0] budget;
+    logic [DIV_W-1:0] divider;
+    logic [TO_W-1:0] budget;
     logic [7:0] tx, address, payload;
     logic [3:0] bit_no, remaining, pulses;
     logic error;
@@ -47,7 +52,7 @@ module imu_i2c #(
             divider <= 0;
             if (start) begin
                 state <= FREE;
-                budget <= TIMEOUT;
+                budget <= TO_INIT;
                 error <= 0;
                 failed <= 0;
                 data <= 0;
@@ -59,7 +64,7 @@ module imu_i2c #(
                 bit_no <= 0;
                 pulses <= 0;
             end
-        end else if (divider != QUARTER-1) divider <= divider + 1'b1;
+        end else if (divider != DIV_MAX) divider <= divider + 1'b1;
         else begin
             divider <= 0;
             budget <= budget - 1'b1;
