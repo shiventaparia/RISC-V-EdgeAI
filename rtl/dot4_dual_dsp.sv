@@ -63,7 +63,7 @@ module dot4_dual_dsp #(
         if (i == 0) begin : f_lane0
             // Proves the WP486 borrow-correction packing identity across ALL
             // reachable signed 8x8 product pairs (pa, pb) in [-16256, +16384]^2
-            // (zero multiplier SAT blowup; exact 2^24 exhaustive proof runs fast).
+            // This abstraction proves extraction independently of multiplication.
             (* anyconst *) logic signed [15:0] f_pa, f_pb;
             wire signed [32:0] f_packed = ({{17{f_pb[15]}}, f_pb} <<< 16) + {{17{f_pa[15]}}, f_pa};
             wire signed [15:0] f_lo = f_packed[15:0];
@@ -81,12 +81,16 @@ module dot4_dual_dsp #(
 `endif
     end
 
-    wire signed [16:0] lo_a = p_lo[0] + p_lo[1];
-    wire signed [16:0] hi_a = p_lo[2] + p_lo[3];
-    wire signed [17:0] sum_a = lo_a + hi_a;
-    wire signed [16:0] lo_b = p_hi[0] + p_hi[1];
-    wire signed [16:0] hi_b = p_hi[2] + p_hi[3];
-    wire signed [17:0] sum_b = lo_b + hi_b;
+    // Vivado can otherwise spend two extra DSP48E1s on the low-half
+    // pair reductions. Reserve DSPs for the four packed multipliers.
+    (* use_dsp = "no" *) wire signed [16:0] lo_a, hi_a, lo_b, hi_b;
+    (* use_dsp = "no" *) wire signed [17:0] sum_a, sum_b;
+    assign lo_a = p_lo[0] + p_lo[1];
+    assign hi_a = p_lo[2] + p_lo[3];
+    assign sum_a = lo_a + hi_a;
+    assign lo_b = p_hi[0] + p_hi[1];
+    assign hi_b = p_hi[2] + p_hi[3];
+    assign sum_b = lo_b + hi_b;
     assign ya = {{14{sum_a[17]}}, sum_a};
     assign yb = {{14{sum_b[17]}}, sum_b};
 endmodule

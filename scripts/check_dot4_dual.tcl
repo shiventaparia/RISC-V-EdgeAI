@@ -1,5 +1,5 @@
-# Formally prove the WP486 2-MACs-per-DSP48E1 packing identity is exact
-# for ALL 2^24 signed triples (x, wa, wb) in [-128, +127]^3.
+# Prove borrow correction given two in-range signed products. The separate
+# exhaustive simulation exercises the real multiplier and both reduction trees.
 set has_lower [expr {[string first "-lower" [exec yosys -Q -T -p "help chformal"]] >= 0}]
 yosys read_verilog -formal -sv rtl/dot4_dual_dsp.sv
 yosys prep -flatten -top dot4_dual_dsp
