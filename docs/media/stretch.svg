@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 566" width="1000" height="566" font-family="Segoe UI,Arial,sans-serif" fill="#17324b">
+<rect width="100%" height="100%" fill="#f5f8fb"/>
+<text x="30" y="37" font-size="25" text-anchor="start" fill="#17324b">Clock stretching: the first bit was already late</text>
+<text x="30" y="65" font-size="16" text-anchor="start" fill="#17324b">Pin trace from Icarus  /  time relative to the start of stretch  /  ns</text>
+<text x="30" y="113" font-size="19" text-anchor="start" fill="#17324b">Old slave timing</text>
+<path d="M178.0 125L178.0 278" stroke="#c7d5e0"/>
+<text x="178.0" y="300" font-size="14" text-anchor="middle" fill="#17324b">0</text>
+<path d="M312.16 125L312.16 278" stroke="#c7d5e0"/>
+<text x="312.16" y="300" font-size="14" text-anchor="middle" fill="#17324b">344</text>
+<path d="M470.11 125L470.11 278" stroke="#c7d5e0"/>
+<text x="470.11" y="300" font-size="14" text-anchor="middle" fill="#17324b">749</text>
+<path d="M626.11 125L626.11 278" stroke="#c7d5e0"/>
+<text x="626.11" y="300" font-size="14" text-anchor="middle" fill="#17324b">1149</text>
+<path d="M782.11 125L782.11 278" stroke="#c7d5e0"/>
+<text x="782.11" y="300" font-size="14" text-anchor="middle" fill="#17324b">1549</text>
+<path d="M938.11 125L938.11 278" stroke="#c7d5e0"/>
+<text x="938.11" y="300" font-size="14" text-anchor="middle" fill="#17324b">1949</text>
+<text x="30" y="153" font-size="15" text-anchor="start" fill="#17324b">SCL</text>
+<path d="M178 148 H178.0 V148 H312.16 V128 H312.55 V128 H353.11 V148 H392.11 V128 H431.11 V148 H470.11 V128 H509.11 V148 H548.11 V128 H587.11 V148 H626.11 V128 H665.11 V148 H704.11 V128 H743.11 V148 H782.11 V128 H821.11 V148 H860.11 V128 H899.11 V148 H899.5 V148 H918.61 V148 H938.11" fill="none" stroke="#ac4b20" stroke-width="2.6"/>
+<text x="30" y="193" font-size="15" text-anchor="start" fill="#17324b">SDA</text>
+<path d="M178 168 H178.0 V168 H312.16 V168 H312.55 V188 H353.11 V188 H392.11 V188 H431.11 V188 H470.11 V188 H509.11 V188 H548.11 V188 H587.11 V188 H626.11 V188 H665.11 V188 H704.11 V188 H743.11 V188 H782.11 V188 H821.11 V188 H860.11 V188 H899.11 V188 H899.5 V168 H918.61 V188 H938.11" fill="none" stroke="#ac4b20" stroke-width="2.6"/>
+<text x="30" y="233" font-size="15" text-anchor="start" fill="#17324b">CPU pulls low</text>
+<path d="M178 228 H178.0 V228 H312.16 V228 H312.55 V228 H353.11 V228 H392.11 V228 H431.11 V228 H470.11 V228 H509.11 V228 H548.11 V228 H587.11 V228 H626.11 V228 H665.11 V228 H704.11 V228 H743.11 V228 H782.11 V228 H821.11 V228 H860.11 V228 H899.11 V228 H899.5 V228 H918.61 V208 H938.11" fill="none" stroke="#ac4b20" stroke-width="2.6"/>
+<text x="30" y="273" font-size="15" text-anchor="start" fill="#17324b">IMU pulls low</text>
+<path d="M178 268 H178.0 V268 H312.16 V268 H312.55 V248 H353.11 V248 H392.11 V248 H431.11 V248 H470.11 V248 H509.11 V248 H548.11 V248 H587.11 V248 H626.11 V248 H665.11 V248 H704.11 V248 H743.11 V248 H782.11 V248 H821.11 V248 H860.11 V248 H899.11 V248 H899.5 V268 H918.61 V268 H938.11" fill="none" stroke="#ac4b20" stroke-width="2.6"/>
+<text x="30" y="348" font-size="19" text-anchor="start" fill="#17324b">Corrected slave timing</text>
+<path d="M178.0 360L178.0 513" stroke="#c7d5e0"/>
+<text x="178.0" y="535" font-size="14" text-anchor="middle" fill="#17324b">0</text>
+<path d="M312.16 360L312.16 513" stroke="#c7d5e0"/>
+<text x="312.16" y="535" font-size="14" text-anchor="middle" fill="#17324b">344</text>
+<path d="M470.11 360L470.11 513" stroke="#c7d5e0"/>
+<text x="470.11" y="535" font-size="14" text-anchor="middle" fill="#17324b">749</text>
+<path d="M626.11 360L626.11 513" stroke="#c7d5e0"/>
+<text x="626.11" y="535" font-size="14" text-anchor="middle" fill="#17324b">1149</text>
+<path d="M782.11 360L782.11 513" stroke="#c7d5e0"/>
+<text x="782.11" y="535" font-size="14" text-anchor="middle" fill="#17324b">1549</text>
+<path d="M938.11 360L938.11 513" stroke="#c7d5e0"/>
+<text x="938.11" y="535" font-size="14" text-anchor="middle" fill="#17324b">1949</text>
+<text x="30" y="388" font-size="15" text-anchor="start" fill="#17324b">SCL</text>
+<path d="M178 383 H178.0 V383 H178.39 V383 H312.16 V363 H353.11 V383 H392.11 V363 H431.11 V383 H470.11 V363 H509.11 V383 H548.11 V363 H587.11 V383 H626.11 V363 H665.11 V383 H704.11 V363 H743.11 V383 H782.11 V363 H821.11 V383 H821.5 V383 H860.11 V363 H899.11 V383 H918.61 V383 H938.11 V363 H938.11" fill="none" stroke="#00685d" stroke-width="2.6"/>
+<text x="30" y="428" font-size="15" text-anchor="start" fill="#17324b">SDA</text>
+<path d="M178 403 H178.0 V403 H178.39 V423 H312.16 V423 H353.11 V423 H392.11 V423 H431.11 V423 H470.11 V423 H509.11 V423 H548.11 V423 H587.11 V423 H626.11 V423 H665.11 V423 H704.11 V423 H743.11 V423 H782.11 V423 H821.11 V423 H821.5 V403 H860.11 V403 H899.11 V403 H918.61 V423 H938.11 V423 H938.11" fill="none" stroke="#00685d" stroke-width="2.6"/>
+<text x="30" y="468" font-size="15" text-anchor="start" fill="#17324b">CPU pulls low</text>
+<path d="M178 463 H178.0 V463 H178.39 V463 H312.16 V463 H353.11 V463 H392.11 V463 H431.11 V463 H470.11 V463 H509.11 V463 H548.11 V463 H587.11 V463 H626.11 V463 H665.11 V463 H704.11 V463 H743.11 V463 H782.11 V463 H821.11 V463 H821.5 V463 H860.11 V463 H899.11 V463 H918.61 V443 H938.11 V443 H938.11" fill="none" stroke="#00685d" stroke-width="2.6"/>
+<text x="30" y="508" font-size="15" text-anchor="start" fill="#17324b">IMU pulls low</text>
+<path d="M178 503 H178.0 V503 H178.39 V483 H312.16 V483 H353.11 V483 H392.11 V483 H431.11 V483 H470.11 V483 H509.11 V483 H548.11 V483 H587.11 V483 H626.11 V483 H665.11 V483 H704.11 V483 H743.11 V483 H782.11 V483 H821.11 V483 H821.5 V503 H860.11 V503 H899.11 V503 H918.61 V503 H938.11 V503 H938.11" fill="none" stroke="#00685d" stroke-width="2.6"/>
+</svg>

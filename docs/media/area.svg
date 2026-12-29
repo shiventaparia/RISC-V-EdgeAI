@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 535" width="1000" height="535" font-family="Segoe UI,Arial,sans-serif" fill="#17324b">
+<rect width="100%" height="100%" fill="#f5f8fb"/>
+<text x="32" y="40" font-size="26" text-anchor="start" fill="#17324b">Full classifier latency versus routed CPU area</text>
+<text x="32" y="69" font-size="16" text-anchor="start" fill="#17324b">1,248 inputs  /  mean simulated cycles (log scale)  /  DSP counts shown separately</text>
+<path d="M105 440L920 440" stroke="#c7d5e0"/>
+<text x="92" y="445" font-size="15" text-anchor="end" fill="#17324b">1,000</text>
+<path d="M105 380L920 380" stroke="#c7d5e0"/>
+<text x="92" y="385" font-size="15" text-anchor="end" fill="#17324b">2,000</text>
+<path d="M105 320L920 320" stroke="#c7d5e0"/>
+<text x="92" y="325" font-size="15" text-anchor="end" fill="#17324b">4,000</text>
+<path d="M105 259L920 259" stroke="#c7d5e0"/>
+<text x="92" y="264" font-size="15" text-anchor="end" fill="#17324b">8,000</text>
+<path d="M105 199L920 199" stroke="#c7d5e0"/>
+<text x="92" y="204" font-size="15" text-anchor="end" fill="#17324b">16,000</text>
+<path d="M105 139L920 139" stroke="#c7d5e0"/>
+<text x="92" y="144" font-size="15" text-anchor="end" fill="#17324b">32,000</text>
+<path d="M105 105L105 456" stroke="#c7d5e0"/>
+<text x="105" y="481" font-size="15" text-anchor="middle" fill="#17324b">960</text>
+<path d="M245 105L245 456" stroke="#c7d5e0"/>
+<text x="245" y="481" font-size="15" text-anchor="middle" fill="#17324b">980</text>
+<path d="M385 105L385 456" stroke="#c7d5e0"/>
+<text x="385" y="481" font-size="15" text-anchor="middle" fill="#17324b">1000</text>
+<path d="M525 105L525 456" stroke="#c7d5e0"/>
+<text x="525" y="481" font-size="15" text-anchor="middle" fill="#17324b">1020</text>
+<path d="M665 105L665 456" stroke="#c7d5e0"/>
+<text x="665" y="481" font-size="15" text-anchor="middle" fill="#17324b">1040</text>
+<path d="M805 105L805 456" stroke="#c7d5e0"/>
+<text x="805" y="481" font-size="15" text-anchor="middle" fill="#17324b">1060</text>
+<text x="505" y="513" font-size="17" text-anchor="middle" fill="#17324b">Slice LUTs  /  xc7z020, out of context</text>
+<circle cx="217" cy="130" r="8" fill="#00685d"/>
+<text x="231" y="125" font-size="17" text-anchor="start" fill="#00685d">RV32I · 0 DSP</text>
+<text x="231" y="145" font-size="15" text-anchor="start" fill="#17324b">35,556 cycles</text>
+<circle cx="371" cy="363" r="8" fill="#00685d"/>
+<text x="357" y="358" font-size="17" text-anchor="end" fill="#00685d">MUL8 · 1 DSP</text>
+<text x="357" y="378" font-size="15" text-anchor="end" fill="#17324b">2,438 cycles</text>
+<circle cx="448" cy="395" r="8" fill="#00685d"/>
+<text x="462" y="390" font-size="17" text-anchor="start" fill="#00685d">DOT2 · 2 DSP</text>
+<text x="462" y="410" font-size="15" text-anchor="start" fill="#17324b">1,674 cycles</text>
+<circle cx="168" cy="418" r="8" fill="#00685d"/>
+<text x="182" y="413" font-size="17" text-anchor="start" fill="#00685d">DOT4 · 4 DSP</text>
+<text x="182" y="433" font-size="15" text-anchor="start" fill="#17324b">1,292 cycles</text>
+<circle cx="777" cy="432" r="8" fill="#995311"/>
+<text x="763" y="427" font-size="17" text-anchor="end" fill="#995311">DOT4ACC · 4 DSP</text>
+<text x="763" y="447" font-size="15" text-anchor="end" fill="#17324b">1,096 cycles</text>
+</svg>
