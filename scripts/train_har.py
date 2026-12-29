@@ -58,8 +58,8 @@ def dataset(archive, people):
     return x, labels
 
 
-def train(x, y, stair_weight=1.0):
-    rng = np.random.default_rng(6050)
+def train(x, y, stair_weight=1.0, *, seed=6050):
+    rng = np.random.default_rng(seed)
     params = [rng.normal(0, 0.25, (24, 16)), np.zeros(16),
               rng.normal(0, 0.25, (16, len(LABELS))), np.zeros(len(LABELS))]
     first = [np.zeros_like(p) for p in params]

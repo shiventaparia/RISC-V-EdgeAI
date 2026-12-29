@@ -12,10 +12,10 @@ FOLDS = [list(TRAIN)[i::4] for i in range(4)]
 GRID = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12)
 
 
-def fit(data, weight):
+def fit(data, weight, *, seed=6050):
     x, y = data
     mu, sd = x.mean(0), np.maximum(x.std(0), 1e-8)
-    w1, b1, w2, b2 = train((x-mu)/sd, y, weight)
+    w1, b1, w2, b2 = train((x-mu)/sd, y, weight, seed=seed)
     return dict(mean=mu, std=sd, w1=quant(w1, 64), w2=quant(w2, 64),
                 b1=np.rint(b1*2048).astype(np.int32), b2=np.rint(b2*1024).astype(np.int32))
 
