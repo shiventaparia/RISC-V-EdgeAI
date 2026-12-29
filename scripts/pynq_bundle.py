@@ -1,7 +1,9 @@
 """Check the six current PYNQ-Z2 builds and package only the board deliverables."""
 import hashlib
 import json
+import posixpath
 import re
+import subprocess
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -129,6 +131,24 @@ def inspect(name, files):
                 configuration_sha256=digest(payload), input_sha256=roms)
 
 
+def bundle_links(markdown, files, revision):
+    """Keep board docs and diagrams local. Link other files to the source tree."""
+    moved = {"board-results.json": "../board-results.json", "board-start.txt": "../START-HERE.txt"}
+
+    def resolve(match):
+        target = match[1]
+        if target.startswith(("#", "http:", "https:")):
+            return match[0]
+        filename, _, anchor = target.partition("#")
+        link = moved.get(filename, filename)
+        path = posixpath.normpath("docs/" + link)
+        if path not in files:
+            link = f"https://github.com/shiventaparia/RISC-V-EdgeAI/blob/{revision}/{path}"
+        return "](" + link + ("#" + anchor if anchor else "") + ")"
+
+    return re.sub(r"\]\(([^)\s]+)\)", resolve, markdown)
+
+
 def main():
     files = {}
     results = {name: inspect(name, files) for name in IMAGES}
@@ -140,13 +160,21 @@ def main():
     for p in ["LICENSE", "docs/activity.md", "docs/live-imu.md", "docs/inference.md",
               "docs/energy.md", "docs/stairs.md", "docs/upgrades.md",
               "docs/images/dot4-overlap-wave.svg", "docs/images/i2c-recovery-wave.svg",
-              "docs/images/memory-reduction.svg"]:
+              "docs/images/memory-reduction.svg", "docs/images/confusion-matrix.svg",
+              "docs/images/subject-accuracy.svg", "docs/images/quantization-ablation.svg"]:
         files[p] = (ROOT/p).read_bytes()
-    files["docs/upgrades.md"] = files["docs/upgrades.md"].replace(
-        b"](board-results.json)", b"](../board-results.json)").replace(
-        b"](board-start.txt)", b"](../START-HERE.txt)")
     files["START-HERE.txt"] = (ROOT/"docs/board-start.txt").read_bytes()
     files["board-results.json"] = (json.dumps(results, indent=2)+"\n").encode()
+    revision = "main"
+    if (ROOT/".git").exists():
+        try:
+            revision = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True).strip()
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            pass  # The board package can also be generated on a host without Git.
+    for p in files:
+        if p.endswith(".md"):
+            files[p] = bundle_links(files[p].decode(), files, revision).encode()
     files["bench-log.csv"] = b"date_time,board_id,image_sha256,breakout,orientation,activity,LD3_to_LD0,heartbeat,reset_observation,notes\n"
     files["SHA256SUMS.txt"] = "".join(f"{digest(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     package = BUILD/"PYNQ-Z2-Q48.zip"
