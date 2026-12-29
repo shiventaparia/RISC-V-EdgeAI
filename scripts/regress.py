@@ -12,6 +12,7 @@ RTL.append("fpga/har_system.sv")
 RTL.append("fpga/live_classifier.sv")
 RTL.append("fpga/live_system.sv")
 RTL.append("fpga/imu_check.sv")
+RTL.append("fpga/energy.sv")
 
 
 def run(*args, cwd=ROOT, timeout=60):
@@ -50,6 +51,7 @@ if __name__ == "__main__":
     simulate("pipe5_tb", OVERLAP_DOT4=1)
     for dsp in (0, 1):
         simulate("overlap_tb", USE_DSP=dsp)
+        simulate("overlap_tb", USE_DSP=dsp, DOT_ACC=1)
     run(sys.executable, "scripts/har_image.py")
     for mode in (0, 1):
         simulate("har_tb", PIPE5=mode)
