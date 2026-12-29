@@ -45,9 +45,13 @@ module dot4_pipe #(
     wire signed [17:0] sum = lo + hi;
     // Select the actual reduction depth. A four-lane sum with a tied-off
     // upper pair can still infer an extra pass-through DSP on 7-series.
-    if (LANES == 1) assign y = {{16{product[0][15]}},product[0]};
-    else if (LANES == 2) assign y = {{15{lo[16]}},lo};
-    else assign y = {{14{sum[17]}}, sum};
+    if (LANES == 1) begin : single_product
+        assign y = {{16{product[0][15]}},product[0]};
+    end else if (LANES == 2) begin : pair_sum
+        assign y = {{15{lo[16]}},lo};
+    end else begin : full_sum
+        assign y = {{14{sum[17]}}, sum};
+    end
 
 `ifdef FORMAL
     // Compositional proof properties (zero effect outside formal tools).

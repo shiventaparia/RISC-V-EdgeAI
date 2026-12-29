@@ -157,7 +157,9 @@ module rv32_pipe5 #(
             if (reset) sum <= 0;
             else if (mem_v && mem_dot && mem_ready) sum <= dot_result;
         end
-    end else assign dot_result = dot_y;
+    end else begin : direct_result
+        assign dot_result = dot_y;
+    end
 
     // Don't start a younger fetch until control flow or a possible fault is
     // resolved. A stalled fetch therefore never needs to be withdrawn.

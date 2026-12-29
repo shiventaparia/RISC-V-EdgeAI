@@ -27,8 +27,8 @@ MUTANTS = [
     (
         "dot4_narrow_sum",
         "rtl/dot4_pipe.sv",
-        "else assign y = {{14{sum[17]}}, sum};",
-        "else assign y = {{15{sum[16]}}, sum[16:0]};",
+        "assign y = {{14{sum[17]}}, sum};",
+        "assign y = {{15{sum[16]}}, sum[16:0]};",
         "dot4_equiv",
     ),
     (
