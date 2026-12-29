@@ -4,7 +4,7 @@
 //
 // USE_CUT_ROM=0 (default): zero-BRAM algebraic quantizer using 24 (alpha, beta)
 //   Q48 fixed-point pairs (2,688 bits total) + bit-serial multiply + restoring
-//   66-bit integer sqrt for std. Matches exact NumPy round-to-nearest-even.
+//   66-bit integer sqrt for std. Rounds Q48 values to nearest, ties to even.
 // USE_CUT_ROM=1 (legacy): 24x256x41-bit threshold ROM (251,904 bits, ~10.5 BRAM).
 module imu_features #(
     parameter bit USE_CUT_ROM = 0,
@@ -77,14 +77,14 @@ module imu_features #(
     logic        mv_neg;
     logic [34:0] mv_mag;
     logic [95:0] alpha_sh, mul_acc;
-    logic signed [63:0] beta_q;
     wire [34:0] isqrt_rem_next = {isqrt_rem[32:0], rad_shift[65:64]};
     wire [34:0] isqrt_trial = {1'b0, isqrt_root[31:0], 2'b01};
     wire        isqrt_take = isqrt_rem_next >= isqrt_trial;
-    wire signed [95:0] mul_signed = mv_neg ? -$signed(mul_acc) : $signed(mul_acc);
-    wire signed [95:0] acc_final = mul_signed + {{32{beta_q[63]}}, beta_q};
-    wire signed [47:0] acc_floor = acc_final[95:48];
-    wire [47:0]        acc_frac  = acc_final[47:0];
+    // Start at beta and accumulate signed partial products. The accumulator
+    // holds the final Q48 value when ROUND begins. This keeps the long
+    // negate/add carry chain off the rounding and saturation path.
+    wire signed [47:0] acc_floor = mul_acc[95:48];
+    wire [47:0]        acc_frac  = mul_acc[47:0];
     wire               round_up  = (acc_frac > 48'h8000_0000_0000) ||
                                    (acc_frac == 48'h8000_0000_0000 && acc_floor[0]);
     wire signed [48:0] rounded   = {acc_floor[47], acc_floor} + {48'd0, round_up};
@@ -168,8 +168,7 @@ module imu_features #(
                     state <= LOOKUP;
                 end else begin
                     alpha_sh <= {48'd0, param_word[111:64]};
-                    beta_q <= param_word[63:0];
-                    mul_acc <= 96'd0;
+                    mul_acc <= {{32{param_word[63]}}, param_word[63:0]};
                     if (index < 6) begin
                         mv_neg <= sum[21];
                         mv_mag <= sum[21] ? (35'd0 - {{13{sum[21]}}, sum}) : {{13{sum[21]}}, sum};
@@ -209,7 +208,8 @@ module imu_features #(
                 end
             end
             MUL_STEP: begin
-                if (mv_mag[0]) mul_acc <= mul_acc + alpha_sh;
+                if (mv_mag[0])
+                    mul_acc <= mv_neg ? mul_acc - alpha_sh : mul_acc + alpha_sh;
                 alpha_sh <= alpha_sh << 1;
                 mv_mag <= mv_mag >> 1;
                 if (step_cnt == 6'd1) state <= ROUND;
