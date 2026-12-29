@@ -58,7 +58,7 @@ def dataset(archive, people):
     return x, labels
 
 
-def train(x, y):
+def train(x, y, stair_weight=1.0):
     rng = np.random.default_rng(6050)
     params = [rng.normal(0, 0.25, (24, 16)), np.zeros(16),
               rng.normal(0, 0.25, (16, len(LABELS))), np.zeros(len(LABELS))]
@@ -76,6 +76,8 @@ def train(x, y):
             prob = np.exp(scores - scores.max(axis=1, keepdims=True))
             grad = prob / prob.sum(axis=1, keepdims=True)
             grad[np.arange(len(idx)), y[idx]] -= 1
+            if stair_weight != 1.0:
+                grad *= np.where(y[idx] >= 4, stair_weight, 1.0)[:, None]
             grad /= len(idx)
             dh = (grad @ w2.T) * (h > 0)
             grads = [u.T @ dh, dh.sum(0), h.T @ grad, grad.sum(0)]
