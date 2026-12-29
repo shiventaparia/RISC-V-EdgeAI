@@ -6,7 +6,12 @@ module imu_features_tb #(parameter VECTORS=48, parameter bit USE_CUT_ROM=0);
     wire [191:0] features;
     logic [95:0] samples [0:40*VECTORS-1], row;
     logic [31:0] expected [0:17*VECTORS-1];
+    // A synthesized netlist has already elaborated the Q48 default.
+`ifdef POST_SYNTH
+    imu_features
+`else
     imu_features #(.USE_CUT_ROM(USE_CUT_ROM))
+`endif
         dut(clk,reset,valid,ready,row,done,take,features);
     integer cycles=0, last, lat, exp_lat;
     always @(posedge clk) begin

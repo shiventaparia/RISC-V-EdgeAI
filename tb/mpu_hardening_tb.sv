@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Verify mpu6050 hardening: stuck-constant detection, rail saturation flag,
 // and transient stale-sample tolerance (STALE_LIMIT=2).
-module mpu_hardening_tb;
+module mpu_hardening_tb #(parameter integer STUCK_LIMIT=16);
     localparam integer Q=5, PERIOD=6000, TIMEOUT=800, SETTLE=80;
     logic clk=0, reset=1, slave_low=0;
     always #5 clk=~clk;
@@ -13,7 +13,7 @@ module mpu_hardening_tb;
     wire sample_valid, configured, error, saturated;
     wire [95:0] sample;
     mpu6050 #(.QUARTER(Q),.TIMEOUT(TIMEOUT),.SETTLE(SETTLE),.PERIOD(PERIOD),
-              .STALE_LIMIT(2),.STUCK_LIMIT(4)) dut(
+              .STALE_LIMIT(2),.STUCK_LIMIT(STUCK_LIMIT)) dut(
         clk,reset,scl,sda,scl_low,sda_low,1'b1,sample_valid,sample,configured,error,saturated);
 
     integer accepted=0, cycles=0;
@@ -95,15 +95,17 @@ module mpu_hardening_tb;
         burst(96'h0001_0002_0003_0004_0005_0008, 0);
         burst(96'h0001_0002_0003_0004_0005_0009, 0);
         if (!error || configured) $fatal(1,"double stale poll failed to fault");
-        // 4) Reconfigure and verify STUCK_LIMIT=4 rejects 4 identical samples.
+        // 4) Reconfigure and exercise the exact threshold after recovery.
         configure();
+        for (integer k=1; k<STUCK_LIMIT; k=k+1) begin
+            burst(96'h0010_0020_0030_0040_0050_0060, 1);
+            if (error || !configured || accepted != 2+k)
+                $fatal(1,"stuck triggered too early at sample %0d",k);
+        end
         burst(96'h0010_0020_0030_0040_0050_0060, 1);
-        burst(96'h0010_0020_0030_0040_0050_0060, 1);
-        burst(96'h0010_0020_0030_0040_0050_0060, 1);
-        if (error) $fatal(1,"stuck triggered too early");
-        burst(96'h0010_0020_0030_0040_0050_0060, 1);
-        if (!error || configured) $fatal(1,"stuck-constant sensor not detected");
-        $display("MPU HARDENING PASS: transient stale tolerance, saturation flag, stuck detection");
+        if (!error || configured || accepted != 1+STUCK_LIMIT)
+            $fatal(1,"stuck-constant sensor not rejected");
+        $display("MPU HARDENING PASS: stale tolerance, saturation, stuck limit=%0d",STUCK_LIMIT);
         $finish;
     end
 endmodule
