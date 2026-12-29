@@ -27,8 +27,8 @@ MUTANTS = [
     (
         "dot4_narrow_sum",
         "rtl/dot4_pipe.sv",
-        "wire signed [17:0] sum = lo + hi;\n    assign y = {{14{sum[17]}}, sum};",
-        "wire signed [16:0] sum = lo + hi;\n    assign y = {{15{sum[16]}}, sum};",
+        "assign y = {{14{sum[17]}}, sum};",
+        "assign y = {{15{sum[16]}}, sum[16:0]};",
         "dot4_equiv",
     ),
     (

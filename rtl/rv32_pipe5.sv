@@ -2,7 +2,9 @@
 // Address outputs are byte addresses. The same bus contract applies as rv32_core.
 module rv32_pipe5 #(
     parameter bit USE_DSP = 1,
-    parameter bit OVERLAP_DOT4 = 0
+    parameter bit OVERLAP_DOT4 = 0,
+    parameter integer DOT_LANES = 4,
+    parameter bit DOT_ACC = 0
 ) (
     input logic clk, reset,
     output logic [31:0] pc,
@@ -101,8 +103,15 @@ module rv32_pipe5 #(
     wire [6:0] id_op = id_ir[6:0];
     wire [31:0] imm;
     wire [3:0] alu_op;
-    wire legal;
-    rv32_decode dec(id_ir, imm, alu_op, legal);
+    wire base_legal;
+    rv32_decode dec(id_ir, imm, alu_op, base_legal);
+    // Experimental encodings are local to the selected overlapping core.
+    // Narrow configurations select a byte or halfword from each packed word.
+    wire [2:0] part = id_ir[14:12];
+    wire ext_legal = id_ir[31:25] == 0 && OVERLAP_DOT4 &&
+        ((DOT_LANES == 1 && part < 4) || (DOT_LANES == 2 && part < 2) ||
+         (DOT_LANES == 4 && DOT_ACC && part == 1));
+    wire legal = id_op == 7'h0b ? DOT_LANES != 0 && (base_legal || ext_legal) : base_legal;
     wire src1 = id_op != 7'h37 && id_op != 7'h17 && id_op != 7'h6f && id_op != 7'h0f;
     wire src2 = id_op == 7'h33 || id_op == 7'h23 || id_op == 7'h63 || id_op == 7'h0b;
     wire id_we = legal && id_ir[11:7] != 0 && id_op != 7'h23 &&
@@ -124,10 +133,33 @@ module rv32_pipe5 #(
             else if (issue || dot_valid) pending <= issue;
         end
     end
-    dot4_pipe #(.USE_DSP(USE_DSP)) dot(
+    function automatic [31:0] select_lanes(input [31:0] value, input [1:0] which);
+        case (DOT_LANES)
+            0: select_lanes = 0;
+            1: select_lanes = {24'd0,value[which*8 +: 8]};
+            2: select_lanes = {16'd0,value[which[0]*16 +: 16]};
+            default: select_lanes = value;
+        endcase
+    endfunction
+    dot4_pipe #(.USE_DSP(USE_DSP), .LANES(DOT_LANES)) dot(
         .clk(clk), .reset(reset), .in_valid(issue),
-        .a(OVERLAP_DOT4 ? id_a : ex_a), .b(OVERLAP_DOT4 ? id_b : ex_b),
+        .a(OVERLAP_DOT4 ? select_lanes(id_a,part[1:0]) : ex_a),
+        .b(OVERLAP_DOT4 ? select_lanes(id_b,part[1:0]) : ex_b),
         .out_valid(dot_valid), .y(dot_y));
+
+    // In the accumulate variant a plain DOT4 seeds a private running sum.
+    // MEM commits it even for rd=x0. Only accepted dots advance this chain.
+    wire [31:0] dot_result;
+    if (DOT_ACC && DOT_LANES == 4 && OVERLAP_DOT4) begin : accumulator
+        logic [31:0] sum;
+        assign dot_result = dot_y + (mem_size[0] ? sum : 32'd0);
+        always_ff @(posedge clk) begin
+            if (reset) sum <= 0;
+            else if (mem_v && mem_dot && mem_ready) sum <= dot_result;
+        end
+    end else begin : direct_result
+        assign dot_result = dot_y;
+    end
 
     // Don't start a younger fetch until control flow or a possible fault is
     // resolved. A stalled fetch therefore never needs to be withdrawn.
@@ -219,7 +251,7 @@ module rv32_pipe5 #(
             wb_we <= mem_we;
             wb_rd <= mem_rd;
             wb_result <= mem_load ? loaded :
-                         (OVERLAP_DOT4 && mem_dot) ? dot_y : mem_result;
+                         (OVERLAP_DOT4 && mem_dot) ? dot_result : mem_result;
         end
     end
 endmodule

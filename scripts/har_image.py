@@ -13,10 +13,14 @@ TEST_COUNT = 12
 TEST_STRIDE = 68  # 24 input bytes, 16 hidden bytes, 6 logits and a class word
 
 
-def program(*, reuse=False, selftest=False):
+def program(*, reuse=False, selftest=False, kernel="dot4"):
+    if kernel not in ("scalar","mul8","dot2","dot4","dot4acc"):
+        raise ValueError("Unknown classifier kernel")
+    if kernel != "dot4" and (not reuse or selftest):
+        raise ValueError("Architecture experiments use the fast replay schedule")
     if selftest and not reuse:
         raise ValueError("Self-test uses the register-reuse firmware")
-    code, labels, fixups = [], {}, []
+    code, labels, fixups, calls = [], {}, [], []
 
     def addi(rd, rs, num):
         assert -2048 <= num <= 2047
@@ -25,8 +29,11 @@ def program(*, reuse=False, selftest=False):
     def lw(rd, base, offset):
         code.append(offset << 20 | base << 15 | 2 << 12 | rd << 7 | 3)
 
-    def dot(rd, a, b):
-        code.append(b << 20 | a << 15 | rd << 7 | 0x0b)
+    def dot(rd, a, b, part=0):
+        code.append(b << 20 | a << 15 | part << 12 | rd << 7 | 0x0b)
+
+    def immediate(rd, rs, f3, value):
+        code.append(value << 20 | rs << 15 | f3 << 12 | rd << 7 | 0x13)
 
     def accumulate(rs):
         code.append(rs << 20 | 4 << 15 | 4 << 7 | 0x33)
@@ -57,12 +64,28 @@ def program(*, reuse=False, selftest=False):
             # independent reductions to avoid consecutive writes to x4.
             for k in words:
                 lw(20+k, 1, 4 + 4*k)
-            for k in words:
-                dot(26+k, 14+k, 20+k)
-                if k:
-                    accumulate(26+k-1)
-            addi(1, 1, size + 4)
-            accumulate(26+len(words)-1)
+            if kernel == "scalar":
+                for k in words:
+                    addi(5,14+k,0)
+                    addi(6,20+k,0)
+                    calls.append(len(code))
+                    code.append(13 << 7 | 0x6f)  # jal x13, scalar4
+                addi(1,1,size+4)
+            elif kernel == "dot4acc":
+                for k in words:
+                    dot(26 if k == len(words)-1 else 0,14+k,20+k,int(k!=0))
+                addi(1,1,size+4)
+                accumulate(26)  # add bias to the complete neuron sum
+            else:
+                parts = {"mul8":4, "dot2":2, "dot4":1}[kernel]
+                for part in range(parts):
+                    for k in words:
+                        dot(26+k, 14+k, 20+k, part)
+                        if k:
+                            accumulate(26+k-1)
+                    if part == parts-1:
+                        addi(1, 1, size + 4)
+                    accumulate(26+len(words)-1)
         else:
             for offset in range(0, size, 4):
                 lw(5, 0, inputs + offset)
@@ -120,6 +143,29 @@ def program(*, reuse=False, selftest=False):
         addi(11, 0, 6)  # distinct from all six classes
         store(11, 8, 2)
     code.append(0x00100073)
+    if calls:
+        # Pure RV32I software multiply. Consume four packed bytes in order.
+        # Bits 0..6 add the signed multiplicand. Bit 7 subtracts it.
+        for call in calls:
+            distance = 4*(len(code)-call)
+            assert 0 < distance < 2048
+            code[call] |= (distance >> 1) << 21
+        addi(28,0,4)
+        labels["byte"] = len(code)
+        immediate(7,5,1,24)
+        immediate(7,7,5,0x418)
+        for bit in range(8):
+            immediate(29,6,7,1)
+            immediate(6,6,5,1)
+            branch(0,29,0,f"next{bit}")
+            code.append((int(bit==7)<<30) | 7<<20 | 4<<15 | 4<<7 | 0x33)
+            labels[f"next{bit}"] = len(code)
+            if bit != 7:
+                immediate(7,7,1,1)
+        immediate(5,5,5,8)
+        addi(28,28,-1)
+        branch(1,28,0,"byte")
+        code.append(13<<15 | 0x67)  # jalr x0, x13, 0
     if selftest:
         labels["failure"] = len(code)
         code.append(0x00000073)  # ECALL raises fault and displays 1111
@@ -151,8 +197,8 @@ def reference(x, layers):
     return x, scores, scores.index(max(scores))
 
 
-def program_words(*, reuse=False, selftest=False):
-    code = program(reuse=reuse, selftest=selftest)
+def program_words(*, reuse=False, selftest=False, kernel="dot4"):
+    code = program(reuse=reuse, selftest=selftest, kernel=kernel)
     if len(code) > 128:
         raise ValueError("Instruction image exceeds board ROM")
     return code + [0x00100073] * (128 - len(code))

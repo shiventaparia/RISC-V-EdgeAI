@@ -11,6 +11,7 @@ all: ci
 
 regress:
 	$(PYTHON) scripts/regress.py
+	$(PYTHON) scripts/test_energy.py
 
 diff:
 	$(PYTHON) scripts/rv32_iss.py --out build/diff
@@ -23,6 +24,7 @@ diff:
 
 profile:
 	$(PYTHON) scripts/profile_har.py fixture
+	$(PYTHON) scripts/compare_har.py fixture
 
 live:
 	$(PYTHON) scripts/live_imu.py fixture --simulate

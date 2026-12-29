@@ -5,6 +5,12 @@ set options {}
 set top rv32_core
 set expected_dsp 0
 switch -- $config {
+    scalar - mul8 - dot2 - dot4 - dot4acc {
+        set out [file join $root build impl-$config]
+        set top rv32_pipe5
+        set expected_dsp [dict get {scalar 0 mul8 1 dot2 2 dot4 4 dot4acc 4} $config]
+        set options [list -generic OVERLAP_DOT4=1 -generic DOT_LANES=$expected_dsp -generic DOT_ACC=[expr {$config eq "dot4acc"}]]
+    }
     baseline {set out [file join $root build impl]}
     lut - dsp - perf {
         set out [file join $root build impl-$config]

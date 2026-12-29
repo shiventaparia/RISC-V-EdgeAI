@@ -81,8 +81,8 @@ def synthetic():
     return raw, mean, std, fixture()[0]
 
 
-def recorded():
-    source = ROOT / "build/bandx"
+def recorded(dataset):
+    source = ROOT / "build" / dataset
     archive = ROOT / "build/har/BandX-Activity.zip"
     if hashlib.md5(archive.read_bytes()).hexdigest() != "8018566898d8a1b4c00fd7ca781df898":
         raise ValueError("Expected BandX-Activity v1.0")
@@ -111,13 +111,13 @@ def recorded():
 
 def prepare(dataset):
     out = ROOT / "build/live" / dataset
-    raw, mean, std, layers = synthetic() if dataset == "fixture" else recorded()
+    raw, mean, std, layers = synthetic() if dataset == "fixture" else recorded(dataset)
     expected = quant((features(raw*UNIT)-mean)/std, 32)
     cuts = table(mean, std)
     check_table(raw, cuts, expected)
     write_image(out, layers, expected.tolist())
-    if dataset == "bandx":
-        prior = ROOT / "build/bandx/full/tests.hex"
+    if dataset != "fixture":
+        prior = ROOT / "build" / dataset / "full/tests.hex"
         if (out / "tests.hex").read_text().split() != prior.read_text().split():
             raise ValueError("Raw live reference differs from the original full replay")
     # Live hardware starts with an empty scratch region, never a test input.
@@ -135,7 +135,7 @@ def prepare(dataset):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("dataset", choices=["fixture", "bandx"])
+    parser.add_argument("dataset", choices=["fixture", "bandx", "stairs"])
     parser.add_argument("--simulate", action="store_true")
     parser.add_argument("--nominal", action="store_true",
                         help="Also simulate startup and two polls at hardware clock ratios")

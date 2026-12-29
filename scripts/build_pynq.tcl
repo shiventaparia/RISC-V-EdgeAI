@@ -2,13 +2,19 @@
 set root [file normalize [file join [file dirname [info script]] ..]]
 set image [lindex $argv 0]
 if {$image eq ""} {set image bandx}
-if {$image ni {fixture bandx}} {error "Expected bandx or fixture"}
+if {$image ni {fixture bandx stairs}} {error "Expected bandx, stairs or fixture"}
 set mode [lindex $argv 1]
+if {$image eq "stairs" && $mode ne "live"} {error "stairs is a separate live image"}
 if {$mode eq ""} {set mode original}
 set options {}
 set top pynq_z2
 set files {program.hex data.hex}
-if {$mode eq "imu"} {
+if {$mode eq "energy"} {
+    if {$image ne "bandx"} {error "energy expects the BandX fast replay image"}
+    set top pynq_energy
+    set src [file join $root build profile bandx fast]
+    set out [file join $root build pynq-energy]
+} elseif {$mode eq "imu"} {
     set out [file join $root build pynq-imu]
     set top pynq_imu_check
     set files {}
@@ -25,7 +31,7 @@ if {$mode eq "imu"} {
 } elseif {$mode eq "original"} {
     set src [file join $root build $image]
     set out [file join $root build pynq-$image]
-} else {error "Expected original, fast, selftest, imu or live"}
+} else {error "Expected original, fast, selftest, imu, energy or live"}
 file mkdir $out
 foreach item $files {
     if {![file exists [file join $src $item]]} {error "Generate $src/$item first"}
@@ -37,6 +43,7 @@ read_verilog -sv [glob [file join $root rtl *.sv]]
 read_verilog -sv [glob [file join $root fpga *.sv]]
 read_xdc [file join $root fpga pynq_z2.xdc]
 if {$mode in {imu live}} {read_xdc [file join $root fpga imu_jb.xdc]}
+if {$mode eq "energy"} {read_xdc [file join $root fpga energy.xdc]}
 synth_design -top $top -part xc7z020clg400-1 {*}$options
 opt_design
 place_design
@@ -47,7 +54,7 @@ report_utilization -file utilization.rpt
 report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt
 report_drc -file drc.rpt
 report_clocks -file clocks.rpt
-if {$mode in {imu live}} {report_io -file pins.rpt}
+if {$mode in {imu live energy}} {report_io -file pins.rpt}
 set setup [get_property SLACK [get_timing_paths -delay_type max]]
 set hold [get_property SLACK [get_timing_paths -delay_type min]]
 puts "PYNQ $image $mode WNS=$setup WHS=$hold"

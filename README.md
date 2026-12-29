@@ -1,53 +1,64 @@
-# RISC-V-EdgeAI
+# 5-stage RV32 CPU with custom INT8 DOT4: 47% fewer simulated cycles per inference.
 
-A SystemVerilog RV32I-based CPU with a signed four-lane INT8 dot product. The PYNQ-Z2 design reads an MPU6050, extracts 24 INT8 features from each 40-sample window and runs a six-activity classifier on a five-stage CPU. Both the live design and an independent sensor diagnostic have routed 100 MHz bitstreams. Physical operation and live accuracy remain unverified.
-
-Start with the [wiring, LED guide and validation results](docs/live-imu.md). The hardware extractor reproduced every feature byte on 1,248 windows reconstructed from the recorded dataset. Sensor sampling and board operation still need hardware checks.
-
-The [inference experiment](docs/inference.md) reduces mean classifier latency from 2,445.65 to 1,291.85 simulated cycles over 1,248 windows. It combines register reuse, overlapping DOT4 execution and a faster instruction ROM. The [board self-test](docs/inference.md#board-self-test) checks twelve windows against the integer reference in firmware.
-
-## What was measured
-
-| CPU | Scalar cycles | DOT4 cycles | DOT4 cycles with always-ready memory |
-| --- | ---: | ---: | ---: |
-| Original fetch/execute core | 792 | 60 | 36 |
-| Fetch/execute with pipelined DOT4 | 792 | 60 | 40 |
-| Five-stage, blocking DOT4 | 726 | 55 | 47 |
-| Five-stage, overlapping DOT4 | 726 | 54 | 43 |
-
-The first two counts include periodic memory stalls. Every run uses eight synthetic byte pairs and produces 65,532. These are simulator cycle counts for a data-dependent microbenchmark. They do not measure classifier latency. See [architecture and counters](docs/architecture.md) and [routed timing](docs/timing.md).
-
-The INT8 model classified 976 of 1,248 held-out windows correctly. The five-stage RTL matched its integer reference on all 1,248, including the incorrectly classified windows. See the [subject split, confusion matrix and firmware](docs/activity.md). The [PYNQ-Z2 demo](docs/pynq.md) replays one of these windows.
-
-## Reproduce the tests
-
-With Python 3, NumPy, Icarus Verilog and Yosys, run the same tests as CI.
-
-```sh
-python3 scripts/regress.py
-python3 scripts/profile_har.py fixture
-python3 scripts/live_imu.py fixture --simulate
-yosys -c scripts/check_overlap.tcl
-yosys -c scripts/check_i2c.tcl
-yosys -q scripts/portable.ys
+```mermaid
+flowchart LR
+    A[MPU6050] -->|I2C| B[40 samples × 6 axes]
+    B --> C[Hardware feature extraction]
+    C -->|24 INT8 values| D[5-stage RV32 CPU]
+    D <-->|Packed operands and sum| E[4 signed INT8 multipliers]
+    D --> F[6 activity scores]
+    F --> G[PYNQ-Z2 LEDs]
 ```
 
-The Python generator supplies 4,128 deterministic instruction steps with expected PC, destination and value. The trace bench checks execution and register updates. It supplies instructions directly, so a separate program bench exercises real PC-indexed fetches, packed arithmetic, loads and stores. The bus bench holds requests pending and resets during a store. These are targeted regressions. Full architectural compliance remains open.
+**Both ends of the 47% comparison already use DOT4.** Of the 1,154 cycles saved, register reuse and scheduling account for 658, the faster instruction ROM for about 376 and overlapping DOT4 for 120. The first four rows show the order of the changes.
 
-CI also checks signed extremes, dependent DOT4 operations, cancellation on reset, counter reads, firmware with synthetic weights and the replay memory interface. To run the recorded-data regression locally follow [these instructions](docs/activity.md). No raw data or generated images are tracked.
+| Full 24 → 16 → 6 classifier | Mean simulated cycles per inference | Change from previous DOT4 step |
+| --- | ---: | ---: |
+| Original five-stage DOT4 | 2,445.65 | — |
+| Reuse registers and schedule independent instructions | 1,787.65 | −658 |
+| Overlap DOT4 execution | 1,667.65 | −120 |
+| Read instruction ROM asynchronously **(fast DOT4)** | **1,291.85** | **−375.79** |
+| Experimental DOT4 with accumulation | 1,095.85 | −196 |
+| RV32I scalar shift-and-add on the same CPU as fast DOT4 | 35,555.85 | Separate baseline |
 
-## Reproduce the FPGA reports
+All runs checked every hidden activation, score and prediction on the same 1,248 BandX windows. Cycles cover reset release through the registered result, excluding acquisition and feature extraction. Fast DOT4 gives a **27.52× speedup** over this software multiply implementation and a **1.89× speedup** over a custom single-lane multiply. [See the programs, counts and comparison limits](docs/architecture-study.md).
 
-From a Vivado 2022.2 command shell at the repository root, run
+## Demo · Hold the I²C clock low during a read
+
+Run this from the repository root with Python 3, NumPy and Icarus Verilog.
 
 ```sh
-vivado -mode batch -source scripts/implement.tcl -tclargs pipe5
+python3 scripts/fault_demo.py --reproduce-bug
 ```
 
-Choose `baseline`, `lut`, `dsp`, `perf`, `pipe5` or `overlap`. Reports go under `build/impl` for baseline or `build/impl-<mode>` otherwise. Each run checks DSP count and rechecks the same routing at 50 MHz. All new modes require nonnegative setup and hold slack at 100 MHz. The [original baseline report](docs/implementation.md) and [verified source tree](https://github.com/shiventaparia/RISC-V-EdgeAI/tree/5de7ad66dd9cc5818dcdd645f3ac691095620652) remain available.
+The first run deliberately reproduces [a real clock-stretch testbench bug](docs/clock-stretch.md). The corrected simulation then holds SCL low mid-burst. Watch the last result (`1001`) change to a fault (`1111`). After the line is released, the controller reconfigures the sensor and accepts 40 fresh samples before showing `1001` again. This uses a simulated MPU6050 and accelerated timing.
 
-The optional Windows XSim runner targets the ALU and core benches. Local elaboration stopped when Windows rejected Vivado's bundled MinGW GCC with an illegal system DLL relocation. Simulations were run with Icarus in CI.
+[Download v1.0 bitstreams and reports](https://github.com/shiventaparia/RISC-V-EdgeAI/releases/tag/v1.0) · [Wiring and LEDs](docs/live-imu.md) · [12-window self-test](docs/inference.md#board-self-test)
 
-## Remaining engineering work
+Vivado 2022.2 routed the PYNQ-Z2 images at 100 MHz. **Physical board operation, live accuracy and energy per inference remain unmeasured.**
 
-Verify the replay, sensor and live images on a physical board. The [ESP32 capture tools](docs/capture.md) support collecting new labeled recordings for calibration. Confirm sensor orientation, offsets and sampling on hardware. Improve stair recognition using validation participants separate from the held-out test group. The portable Yosys check targets generic logic. ASIC cell mapping, SRAM selection, constraints, floorplanning, routing and signoff remain future work.
+## What limits performance now?
+
+The fast core averages 255.38 dependency events and 152 loads per inference. Of those dependencies, 98 occur on additions into the running sum. A DOT4 accumulator removes all 98 instructions and their waits, saving another **15.17%** for **87 LUTs and 32 registers** with the same four DSPs. The routed CPU setup slack changed from +0.243 to +0.783 ns at 100 MHz. This experiment stays separate from the standard DOT4 board images.
+
+![Mean simulated classifier latency versus routed CPU area and DSP count](docs/media/area.svg)
+
+The second multiplier saves 764 cycles. The third and fourth together save 382. [Explore the lane trade-off and frequency estimates](docs/architecture-study.md) or [reproduce the original 47% experiment](docs/inference.md).
+
+## Where does the model fail?
+
+The default INT8 classifier gets **976 of 1,248** held-out windows right (78.21%). A model selected using four subject-disjoint validation folds improves upstairs recall from **24/85 to 31/85** and downstairs from **16/91 to 26/91**. It also loses 24 correct walking predictions and overall accuracy falls to 77.40%. Stairs remain difficult. The release includes both models.
+
+The hardware extractor matched all 29,952 expected feature bytes per model on reconstructed inputs. [Original model and data](docs/activity.md) · [Validation and stair confusion matrix](docs/stairs.md) · [Capture new recordings](docs/capture.md) · [Idle-subtracted energy experiment](docs/energy.md)
+
+## Reproduce the checks
+
+Install Python 3 with NumPy, Make, Icarus Verilog, Yosys, Verilator and a C++ compiler. Run `make ci` on Linux or WSL. CI uses synthetic inputs. The recorded-data runs require the [dataset setup](docs/activity.md#reproduce-the-experiment).
+
+The suite includes 38 ALU tests, 1,024 DOT4 comparisons, 4,128 instruction steps, differential tests, protocol checks, formal properties, lint, coverage and eight mutation tests. Full ISA compliance and ASIC implementation remain open. The optional Windows XSim runner encountered a bundled GCC DLL relocation error. Icarus and Verilator supplied the simulation results.
+
+In a Vivado 2022.2 shell run `vivado -mode batch -source scripts/implement.tcl -tclargs dot4` for the four-lane CPU. Use `baseline` for the original core. The original eight-pair scalar and DOT4 microbenchmarks remain in the [architecture notes](docs/architecture.md). See [routed timing](docs/timing.md), [original implementation](docs/implementation.md), [verified baseline source](https://github.com/shiventaparia/RISC-V-EdgeAI/tree/5de7ad66dd9cc5818dcdd645f3ac691095620652) and [single-window replay](docs/pynq.md).
+
+## License and data
+
+Original RTL and software are licensed under [Apache-2.0](LICENSE). BandX-Activity v1.0 by Bidyut Saha and Riya Samanta is licensed under CC BY 4.0. See [attribution and model changes](docs/activity.md#attribution). Raw recordings are excluded from Git.

@@ -1,13 +1,13 @@
 `timescale 1ns/1ps
 // Exercise consecutive DOT4 issues, writeback bypass and cancellation with
 // multiple in-flight arithmetic instructions. Compute expectations at fetch.
-module overlap_tb #(parameter USE_DSP=1);
+module overlap_tb #(parameter USE_DSP=1, DOT_ACC=0);
     logic clk=0, reset=1, ready=0;
     always #5 clk=~clk;
     wire [31:0] pc;
     wire fetch, valid, halted, fault;
     logic [31:0] word;
-    rv32_pipe5 #(.USE_DSP(USE_DSP), .OVERLAP_DOT4(1)) dut(
+    rv32_pipe5 #(.USE_DSP(USE_DSP), .OVERLAP_DOT4(1), .DOT_ACC(DOT_ACC)) dut(
         .clk(clk), .reset(reset), .pc(pc), .fetch(fetch), .i_ready(ready),
         .i_data(word), .d_valid(valid), .d_ready(1'b0), .d_rdata(32'b0),
         .d_wdata(), .d_wstrb(), .d_addr(), .halted(halted), .fault(fault));
@@ -16,7 +16,7 @@ module overlap_tb #(parameter USE_DSP=1);
     logic [31:0] rom[0:N], regs[0:31], values[0:N-1];
     logic [4:0] dest[0:N-1];
     integer sent, retired, issued, streak, longest, expected_issues;
-    logic [31:0] lhs, rhs, result;
+    logic [31:0] lhs, rhs, result, running_sum;
     integer seed=6050;
     function automatic integer lane(input integer x);
         lane = (x & 255) - ((x & 128) ? 256 : 0);
@@ -26,6 +26,7 @@ module overlap_tb #(parameter USE_DSP=1);
         if (reset) begin
             sent=0; retired=0; issued=0; streak=0; longest=0; expected_issues=0;
             regs[0]=0;
+            running_sum=0;
             if (dut.wb_write !== 0 || dut.issue !== 0) $fatal(1,"side effect on reset");
         end else begin
             if (valid !== 0 || fault !== 0) $fatal(1,"unexpected transaction or fault");
@@ -53,9 +54,10 @@ module overlap_tb #(parameter USE_DSP=1);
                         7'h37: result={word[31:12],12'b0};
                         7'h33: result=lhs+rhs;
                         7'h0b: begin
-                            result=0;
+                            result=word[12] ? running_sum : 0;
                             for (integer k=0;k<4;k=k+1)
                                 result=result+lane(lhs>>(8*k))*lane(rhs>>(8*k));
+                            running_sum=result;
                             expected_issues=expected_issues+1;
                         end
                         default: $fatal(1,"unsupported test instruction");
@@ -82,6 +84,10 @@ module overlap_tb #(parameter USE_DSP=1);
             if (i%7==0) rom[i][11:7]=rom[i-1][11:7];
             if (i%16==0) rom[i][11:7]=0;
             if (i%13==0) rom[i]=($random(seed) & 32'hfffff000) | 32'hb7;
+        end
+        if (DOT_ACC) begin
+            for (integer i=31;i<N;i=i+1)
+                if (rom[i][6:0]==7'h0b) rom[i][12]=i%17!=0;
         end
         rom[N]=32'h00100073;
         repeat(2) @(negedge clk);

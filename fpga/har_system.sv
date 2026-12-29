@@ -4,7 +4,10 @@ module har_system #(
     parameter RAM_FILE = "data.hex",
     parameter bit OVERLAP_DOT4 = 0,
     parameter bit FAST_FETCH = 0,
-    parameter bit SELFTEST = 0
+    parameter bit SELFTEST = 0,
+    parameter integer DOT_LANES = 4,
+    parameter bit DOT_ACC = 0,
+    parameter integer ROM_BITS = 7
 ) (
     input wire clk, reset,
     output logic [3:0] led,
@@ -13,7 +16,7 @@ module har_system #(
     input wire [2:0] input_word,
     input wire [31:0] input_data
 );
-    logic [31:0] rom [0:127];
+    logic [31:0] rom [0:(1<<ROM_BITS)-1];
     localparam integer ADDR_BITS = SELFTEST ? 11 : 10;
     (* ram_style = "block" *) logic [31:0] ram [0:(1 << (ADDR_BITS-2))-1];
     initial begin
@@ -28,17 +31,18 @@ module har_system #(
     logic i_ready, d_ready;
     logic [2:0] prediction;
     logic complete, error;
-    rv32_pipe5 #(.OVERLAP_DOT4(OVERLAP_DOT4)) cpu(clk,reset,pc,fetch,i_ready,insn,valid,addr,wd,strobe,
+    rv32_pipe5 #(.OVERLAP_DOT4(OVERLAP_DOT4),.DOT_LANES(DOT_LANES),.DOT_ACC(DOT_ACC))
+        cpu(clk,reset,pc,fetch,i_ready,insn,valid,addr,wd,strobe,
                    d_ready,data,halted,fault);
 
     // The replay image fits in a small asynchronous distributed ROM. Data RAM
     // remains synchronous in both modes, with the same byte write behavior.
     if (FAST_FETCH) begin : distributed_rom
         assign i_ready = 1'b1;
-        assign insn = rom[pc[8:2]];
+        assign insn = rom[pc[ROM_BITS+1:2]];
     end else begin : synchronous_rom
         always_ff @(posedge clk) begin
-            insn <= rom[pc[8:2]];
+            insn <= rom[pc[ROM_BITS+1:2]];
             i_ready <= !reset && fetch && !i_ready;
         end
     end
@@ -64,7 +68,7 @@ module har_system #(
             error <= 0;
         end else begin
             d_ready <= valid && !d_ready;
-            if (fault || (fetch && pc >= 512) || (valid && addr >= (1 << ADDR_BITS)))
+            if (fault || (fetch && pc >= (4 << ROM_BITS)) || (valid && addr >= (1 << ADDR_BITS)))
                 error <= 1;
             if (valid && d_ready && strobe == 15 && addr == 64) begin
                 prediction <= wd[2:0];
