@@ -66,6 +66,8 @@ def main():
     fast = measure(source, output / "fast", count, True, 1, 1)
     if count == 12:
         simulate("har_system_tb", cwd=output / "fast", FAST=1)
+        simulate("energy_tb", cwd=output / "fast",
+                 EXPECTED=8+(int(words[16],16)), PER_RUN=fast[0]["cycles"]+2)
         prepare_selftest(source, output / "selftest")
         simulate("board_selftest_tb", cwd=output / "selftest")
     for a, b, c, d in zip(old, new, overlapped, fast):

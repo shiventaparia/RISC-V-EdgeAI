@@ -22,6 +22,11 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
     logic [95:0] samples [0:40*VECTORS-1];
     logic [31:0] expected [0:17*VECTORS-1];
     integer accepted=0, results=0, cycles=0, start_at, bus_period;
+    integer trace_file=0;
+    time trace_start;
+    always @(sda or scl or stretch or sda_low or slave_low)
+        if (trace_file)
+            $fdisplay(trace_file,"%0d,%b,%b,%b,%b,%b",$time-trace_start,scl,sda,stretch,sda_low,slave_low);
     always @(posedge clk) begin
         cycles <= cycles+1;
         if (cycles > (NOMINAL ? 40000000 : 1200000))
@@ -128,15 +133,31 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
         start_bit();
         receive(8'hd1,0);
         if (pause_bus) begin
+            if ($test$plusargs("TRACE_STRETCH") && results==0) begin
+                trace_file=$fopen("stretch.csv","w");
+                trace_start=$time;
+                $fdisplay(trace_file,"ns,scl,sda,stretch,master_low,slave_low");
+            end
             stretch=1;
-            // Set up bit seven before the first delayed rising edge.
-            fork
-                begin
-                    repeat(7*Q) @(negedge clk);
-                    stretch=0;
-                end
+            if ($test$plusargs("LATE_SDA")) begin
+                // Negative control reproducing the original BFM timing bug.
+                repeat(7*Q) @(negedge clk);
+                stretch=0;
                 send(bytes[119:112],0);
-            join
+            end else begin
+                // Set up bit seven before the first delayed rising edge.
+                fork
+                    begin
+                        repeat(7*Q) @(negedge clk);
+                        stretch=0;
+                    end
+                    send(bytes[119:112],0);
+                join
+            end
+            if (trace_file) begin
+                $fclose(trace_file);
+                trace_file=0;
+            end
         end
         for (integer j=pause_bus ? 13 : 14;j>=0;j=j-1) send(bytes[j*8 +: 8],j==0);
         stop_bit();
@@ -220,12 +241,15 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
         start_bit();
         receive(8'hd1,0);
         send(8'h01,0);
+        $display("DEMO: holding SCL low mid-burst at cycle %0d, last class LED=%b",cycles,led);
         stretch=1;
         wait(dut.error);
         check_error();
+        $display("DEMO: timeout detected at cycle %0d, invalidated LED=%b",cycles,led);
         stretch=0;
         configure();
         classify(10);
+        $display("DEMO: after reconfiguration and 40 fresh samples, LED=%b at cycle %0d",led,cycles);
         reset=1;
         repeat(5) @(negedge clk);
         if (led!==0 || !scl || !sda || accepted!=159 || results!=3)
