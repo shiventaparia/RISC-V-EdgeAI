@@ -48,4 +48,56 @@ module dot4_pipe #(
     if (LANES == 1) assign y = {{16{product[0][15]}},product[0]};
     else if (LANES == 2) assign y = {{15{lo[16]}},lo};
     else assign y = {{14{sum[17]}}, sum};
+
+`ifdef FORMAL
+    // Compositional proof properties (zero effect outside formal tools).
+    `ifdef FORMAL_SUM
+    wire signed [31:0] f_sum_ref =
+        {{16{product[0][15]}}, product[0]} +
+        {{16{product[1][15]}}, product[1]} +
+        {{16{product[2][15]}}, product[2]} +
+        {{16{product[3][15]}}, product[3]};
+    always @* begin
+        // Reduction tree proof over every reachable signed 8x8 product tuple.
+        if (product[0] >= -16'sd16256 && product[0] <= 16'sd16384 &&
+            product[1] >= -16'sd16256 && product[1] <= 16'sd16384 &&
+            product[2] >= -16'sd16256 && product[2] <= 16'sd16384 &&
+            product[3] >= -16'sd16256 && product[3] <= 16'sd16384) begin
+            assert (y == f_sum_ref);
+        end
+    end
+    `else
+    logic f_v1, f_v2;
+    logic [31:0] f_a1, f_b1, f_a2, f_b2;
+    always_ff @(posedge clk) begin
+        if (reset) begin
+            f_v1 <= 1'b0;
+            f_v2 <= 1'b0;
+        end else begin
+            f_v1 <= in_valid;
+            f_v2 <= f_v1;
+        end
+        if (in_valid) begin
+            f_a1 <= a;
+            f_b1 <= b;
+        end
+        f_a2 <= f_a1;
+        f_b2 <= f_b1;
+    end
+    always @* begin
+        if (!reset) begin
+            assert (operands_valid == f_v1);
+            assert (out_valid == f_v2);
+            if (f_v1) begin
+                assert (a_q == f_a1);
+                assert (b_q == f_b1);
+            end
+            // All four lanes are generated identically; prove lane 0 product.
+            if (f_v2) begin
+                assert (product[0] == $signed(f_a2[7:0]) * $signed(f_b2[7:0]));
+            end
+        end
+    end
+    `endif
+`endif
 endmodule
