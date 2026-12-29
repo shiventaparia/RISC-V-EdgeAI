@@ -12,6 +12,7 @@ all: ci
 regress:
 	$(PYTHON) scripts/regress.py
 	$(PYTHON) scripts/test_energy.py
+	$(PYTHON) scripts/test_stair_features.py
 
 diff:
 	$(PYTHON) scripts/rv32_iss.py --out build/diff
