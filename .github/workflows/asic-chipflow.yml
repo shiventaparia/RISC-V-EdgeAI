@@ -1,0 +1,35 @@
+name: ASIC signoff (chipflow / LibreLane)
+# Manual trigger: installs the pinned chipflow Docker/LibreLane toolchain
+# from noslacklabs/tapeout-automation to build GDSII, DRC/LVS, OpenSTA corners,
+# and SDF-annotated post-route simulation for dot4_pipe on IHP SG13G2.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chipflow-ihp:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out chipflow (noslacklabs/tapeout-automation)
+        uses: actions/checkout@v4
+        with:
+          repository: noslacklabs/tapeout-automation
+          path: .chipflow
+      - name: Build chipflow open toolchain Docker image
+        run: docker build -f .chipflow/docker/Dockerfile -t chipflow-open .chipflow
+      - name: Run chipflow LibreLane build and report
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work chipflow-open \
+            chipflow build asic/chip.toml --json > build_chipflow.json || true
+          cat build_chipflow.json
+      - name: Upload chipflow ASIC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chipflow-ihp-dot4-report
+          path: |
+            build_chipflow.json
+            asic/builds/
+          if-no-files-found: ignore

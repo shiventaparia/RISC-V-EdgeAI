@@ -1,0 +1,11 @@
+{
+  "ptq_int8_accuracy": 0.782051282051282,
+  "ptq_int8_macro_f1": 0.6612271174937084,
+  "float32_accuracy": 0.780448717948718,
+  "group_kfold_acc_mean": 0.8897238894177452,
+  "group_kfold_acc_std": 0.026566094573615442,
+  "vote3_accuracy": 0.78125,
+  "imu_features_legacy_bits": 252672,
+  "imu_features_zbram_bits": 3456,
+  "imu_features_reduction_pct": 98.63
+}

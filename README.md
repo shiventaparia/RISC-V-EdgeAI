@@ -51,6 +51,10 @@ The default INT8 classifier gets **976 of 1,248** held-out windows right (78.21%
 
 The hardware extractor matched all 29,952 expected feature bytes per model on reconstructed inputs. [Original model and data](docs/activity.md) · [Validation and stair confusion matrix](docs/stairs.md) · [Capture new recordings](docs/capture.md) · [Idle-subtracted energy experiment](docs/energy.md)
 
+## Engineering upgrades
+
+See the [integration notes](docs/upgrades.md) for the Q48 feature extractor, sensor fault handling, dual-neuron DSP experiment, MMIO SoC, C firmware, formal checks, ASIC workflow and subject-level model analysis.
+
 ## Reproduce the checks
 
 Install Python 3 with NumPy, Make, Icarus Verilog, Yosys, Verilator and a C++ compiler. Run `make ci` on Linux or WSL. CI uses synthetic inputs. The recorded-data runs require the [dataset setup](docs/activity.md#reproduce-the-experiment).
