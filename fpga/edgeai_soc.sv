@@ -21,7 +21,7 @@ module edgeai_soc #(
     output logic         fault
 );
     logic [31:0] rom [0:1023];
-    logic [31:0] ram [0:1023];
+    (* ram_style = "block" *) logic [31:0] ram [0:1023];
     initial begin
         $readmemh(ROM_FILE, rom);
         $readmemh(RAM_FILE, ram);
@@ -30,7 +30,7 @@ module edgeai_soc #(
     wire [31:0] pc, d_addr, d_wdata;
     wire [3:0]  d_wstrb;
     wire        fetch, d_valid;
-    logic [31:0] i_data, d_rdata;
+    logic [31:0] i_data, d_rdata, ram_q, mmio_q;
     logic        d_ready;
 
     logic [191:0] feat_latch;
@@ -55,6 +55,18 @@ module edgeai_soc #(
     wire sel_ram  = (d_addr[31:12] == 20'h00010);
     wire sel_mmio = (d_addr[31:8]  == 24'h100000);
     wire is_write = d_valid && d_ready && |d_wstrb;
+    // One synchronous read port with byte write enables. Keep the reset
+    // and peripheral read mux outside the RAM for 7-series BRAM inference.
+    // The CPU holds the address stable until the d_ready handshake.
+    always_ff @(posedge clk) begin
+        if (d_valid && sel_ram) begin
+            ram_q <= ram[d_addr[11:2]];
+            for (integer i = 0; i < 4; i = i + 1)
+                if (d_ready && d_wstrb[i])
+                    ram[d_addr[11:2]][i*8 +: 8] <= d_wdata[i*8 +: 8];
+        end
+    end
+    assign d_rdata = sel_ram ? ram_q : mmio_q;
 
     always_comb begin
         uart_start = 1'b0;
@@ -68,7 +80,7 @@ module edgeai_soc #(
     always_ff @(posedge clk) begin
         if (reset) begin
             d_ready    <= 1'b0;
-            d_rdata    <= 32'd0;
+            mmio_q     <= 32'd0;
             led        <= 4'd0;
             irq_pend   <= 1'b0;
             feat_latch <= 192'd0;
@@ -79,33 +91,29 @@ module edgeai_soc #(
                 irq_pend   <= 1'b1;
             end
             if (d_valid && !d_ready) begin
-                if (sel_ram) begin
-                    d_rdata <= ram[d_addr[11:2]];
-                end else if (sel_mmio) begin
+                if (sel_mmio) begin
                     case (d_addr[7:0])
-                        8'h00: d_rdata <= {28'd0, led};
-                        8'h04: d_rdata <= {31'd0, uart_busy};
-                        8'h08: d_rdata <= {31'd0, irq_pend};
-                        8'h10: d_rdata <= feat_latch[31:0];
-                        8'h14: d_rdata <= feat_latch[63:32];
-                        8'h18: d_rdata <= feat_latch[95:64];
-                        8'h1c: d_rdata <= feat_latch[127:96];
-                        8'h20: d_rdata <= feat_latch[159:128];
-                        8'h24: d_rdata <= feat_latch[191:160];
-                        default: d_rdata <= 32'd0;
+                        8'h00: mmio_q <= {28'd0, led};
+                        8'h04: mmio_q <= {31'd0, uart_busy};
+                        8'h08: mmio_q <= {31'd0, irq_pend};
+                        8'h10: mmio_q <= feat_latch[31:0];
+                        8'h14: mmio_q <= feat_latch[63:32];
+                        8'h18: mmio_q <= feat_latch[95:64];
+                        8'h1c: mmio_q <= feat_latch[127:96];
+                        8'h20: mmio_q <= feat_latch[159:128];
+                        8'h24: mmio_q <= feat_latch[191:160];
+                        default: mmio_q <= 32'd0;
                     endcase
                 end else begin
-                    d_rdata <= 32'd0;
+                    mmio_q <= 32'd0;
                 end
-            end
-            if (is_write && sel_ram) begin
-                for (integer i = 0; i < 4; i = i + 1)
-                    if (d_wstrb[i]) ram[d_addr[11:2]][i*8 +: 8] <= d_wdata[i*8 +: 8];
             end
             if (is_write && sel_mmio) begin
                 case (d_addr[7:0])
                     8'h00: led <= d_wdata[3:0];
-                    8'h08: if (d_wdata[0]) irq_pend <= 1'b0;
+                    // Acknowledge the old window. A simultaneous push has
+                    // already replaced the latch and must still raise IRQ.
+                    8'h08: if (d_wstrb[0] && d_wdata[0] && !window_push) irq_pend <= 1'b0;
                     default: ;
                 endcase
             end

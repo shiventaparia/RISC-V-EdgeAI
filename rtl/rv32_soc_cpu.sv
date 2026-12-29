@@ -1,4 +1,4 @@
-// 5-stage RV32I + custom DOT4 SoC processor with Zicntr (mcycle/minstret),
+// Multicycle RV32I + custom DOT4 SoC processor with 32-bit mcycle/minstret,
 // project perf CSRs (0xcc0..0xcc5), and minimal M-mode external IRQ / MRET.
 // Keeps rv32_pipe5 untouched so legacy benchmarks and formal proofs stay exact.
 module rv32_soc_cpu #(
@@ -20,17 +20,20 @@ module rv32_soc_cpu #(
     output logic        halted,
     output logic        fault
 );
-    // Clean single-issue-per-cycle FSM inside a compact RV32I+DOT4+CSR+IRQ core
+    // Fetch and execute are separate states in this RV32I+DOT4+CSR+IRQ core
     // using the shared decoder, ALU, regfile, pipelined DOT4, and perf counters.
     logic executing, dot_pending, irq_pending_take;
     logic [31:0] ir, next_pc_r;
     logic [31:0] mstatus, mie, mtvec, mepc, mcause;
     logic [31:0] mcycle, minstret;
+    logic take, bad_align;
+    logic [31:0] result, next_pc;
 
     wire [6:0] op = ir[6:0];
     wire [2:0] f3 = ir[14:12];
     wire [11:0] csr_addr = ir[31:20];
-    wire [31:0] a, b, imm, alu_y, dot_y, perf_val;
+    logic [31:0] a, b;
+    wire [31:0] imm, alu_y, dot_y, perf_val;
     wire [3:0] alu_op;
     wire decoded, alu_valid, dot_valid;
     wire _unused_alu_valid = alu_valid;
@@ -61,9 +64,16 @@ module rv32_soc_cpu #(
     wire irq_fire = !executing && !halted && !reset && irq_ext && mstatus[3] && mie[11];
 
     wire [31:0] rf_a, rf_b;
-    rv32_regfile rf(clk, we, ir[19:15], ir[24:20], ir[11:7], result, rf_a, rf_b);
-    assign a = rf_a;
-    assign b = rf_b;
+    // This multicycle core never retires an instruction on a fetch edge.
+    // Capture operands with the accepted instruction, keeping register-file
+    // lookup off the execute path through branch alignment and CSR enables.
+    rv32_regfile rf(clk, we, i_data[19:15], i_data[24:20], ir[11:7], result, rf_a, rf_b);
+    always_ff @(posedge clk) begin
+        if (fetch && i_ready) begin
+            a <= rf_a;
+            b <= rf_b;
+        end
+    end
     rv32_decode dec(ir, imm, alu_op, decoded);
     rv32_alu alu(a, op == 7'h13 ? imm : b, alu_op, alu_y, alu_valid);
 
@@ -101,8 +111,6 @@ module rv32_soc_cpu #(
         endcase
     end
 
-    logic take, bad_align;
-    logic [31:0] result, next_pc;
     always @* begin
         case (f3)
             0: take = a == b;
