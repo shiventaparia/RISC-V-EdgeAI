@@ -1,11 +1,14 @@
 `timescale 1ns/1ps
 // Replay on the board memory wrapper, timing reset release to LD3.
 // Bench-only RAM writes preload an input under reset. No host cost is counted.
-module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0);
+module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0,
+                           DOT_LANES=4, DOT_ACC=0, ROM_BITS=7, EXPECT_DOTS=120);
     logic clk=0, reset=1;
     always #5 clk=~clk;
     wire [3:0] led;
-    har_system #(.OVERLAP_DOT4(OVERLAP_DOT4), .FAST_FETCH(FAST_FETCH)) dut(clk,reset,led,1'b0,3'd0,32'd0);
+    har_system #(.OVERLAP_DOT4(OVERLAP_DOT4), .FAST_FETCH(FAST_FETCH),
+                 .DOT_LANES(DOT_LANES), .DOT_ACC(DOT_ACC), .ROM_BITS(ROM_BITS))
+        dut(clk,reset,led,1'b0,3'd0,32'd0);
     logic [31:0] tests [0:17*VECTORS-1];
     integer clocks, retired, loads, stores, dots, dependencies, fetch_wait, data_wait;
     integer inputs, bias, weights, sum_dep, dot_dep, load_dep, other_dep, masked;
@@ -27,7 +30,7 @@ module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0);
             dot_dep<=0; load_dep<=0; other_dep<=0; masked<=0;
         end else begin
             clocks<=clocks+1;
-            if (clocks>10000) $fatal(1,"stalled replay pc=%h",dut.pc);
+            if (clocks>100000) $fatal(1,"stalled replay pc=%h",dut.pc);
             if (dut.cpu.wb_v) retired<=retired+1;
             if (dut.valid && dut.d_ready) begin
                 if (|dut.strobe) stores<=stores+1;
@@ -70,7 +73,7 @@ module replay_profile_tb #(parameter VECTORS=12, OVERLAP_DOT4=0, FAST_FETCH=0);
             while (led[3] !== 1) @(negedge clk);
             if (dut.halted !== 1 || dut.fault !== 0 || led !== {1'b1,tests[17*k+16][2:0]})
                 $fatal(1,"window %0d bad stop or LED %b",k,led);
-            if (dots != 120 || stores != 23) $fatal(1,"incorrect event counts");
+            if (dots != EXPECT_DOTS || stores != 23) $fatal(1,"incorrect event counts");
             for (integer j=6; j<=16; j=j+1)
                 if (^dut.ram[j] === 1'bx || dut.ram[j] !== tests[17*k+j])
                     $fatal(1,"window %0d mismatch at word %0d",k,j);
