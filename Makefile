@@ -5,7 +5,7 @@ YOSYS ?= yosys
 
 RTL := $(sort $(wildcard rtl/*.sv))
 
-.PHONY: all regress diff profile live formal lint coverage mutate portable ci clean
+.PHONY: all regress diff profile live soc formal lint coverage mutate portable ci clean
 
 all: ci
 
@@ -32,10 +32,16 @@ live:
 	$(PYTHON) scripts/live_imu.py fixture --simulate
 	$(PYTHON) scripts/compare_features_area.py
 
+soc:
+	$(PYTHON) scripts/gen_soc_test.py
+	$(IVERILOG) -g2012 -s soc_tb -o build/soc_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
+	$(VVP) build/soc_tb
+
 formal:
 	$(YOSYS) -q -c scripts/check_overlap.tcl
 	$(YOSYS) -q -c scripts/check_i2c.tcl
 	$(YOSYS) -q -c scripts/check_dot4_equiv.tcl
+	$(YOSYS) -q -c scripts/check_dot4_dual.tcl
 
 lint:
 	$(PYTHON) scripts/verilator_check.py lint
@@ -49,7 +55,7 @@ mutate:
 portable:
 	$(YOSYS) -q scripts/portable.ys
 
-ci: regress diff profile live formal lint coverage mutate portable
+ci: regress diff profile live soc formal lint coverage mutate portable
 
 clean:
 	rm -rf build

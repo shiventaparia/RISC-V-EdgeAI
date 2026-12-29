@@ -36,6 +36,7 @@ if __name__ == "__main__":
     run(sys.executable, "scripts/gen_trace.py")
     simulate("rv32_alu_tb")
     simulate("dot4_pipe_tb")
+    simulate("dot4_dual_tb")
     simulate("perf_tb")
     simulate("imu_status_tb")
     simulate("mpu_hardening_tb")
