@@ -55,6 +55,8 @@ The hardware extractor matched all 29,952 expected feature bytes per model on re
 
 The current live classifier uses **0.5 BRAM tiles**, down from 11 in v1.0, for 446 extra LUTs and 678 additional clocks per window. Both Q48 models routed at 100 MHz with +0.909 ns setup and +0.087 ns hold slack. The linked v1.0 release preserves the earlier implementation.
 
+The [post-route check](docs/upgrades.md#checking-asynchronous-inputs-after-routing) caught both a bypassed sensor synchronizer and a hidden hold path in fault-injection tests. See the [build instructions](docs/upgrades.md#verification-and-reproduction) and [board checklist](docs/board-start.txt) for the six current images.
+
 See the [integration notes](docs/upgrades.md) for the Q48 feature extractor, sensor fault handling, dual-neuron DSP experiment, MMIO SoC, C firmware, formal checks, ASIC workflow and subject-level model analysis.
 
 ## Reproduce the checks

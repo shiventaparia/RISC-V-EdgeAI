@@ -11,7 +11,30 @@
     "warnings": [
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "d06d01c172ef3088dd7c9f806729ef453056fb1a558619c69598a3e189ef615e",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.759,
+        "hold_ns": 0.304
+      },
+      "scl 1": {
+        "setup_ns": 9.205,
+        "hold_ns": 0.16
+      },
+      "sda 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      }
+    },
+    "bitstream_sha256": "596b4007b3321468f1aa0a51bb581b0399b71b880dcab08f355c114ee06ec2f1",
+    "configuration_sha256": "f259da697296c29910a66d4f02b7b547b5af184a6a2a8b8d6b4f48e51182c2a6",
     "input_sha256": {}
   },
   "live": {
@@ -33,7 +56,30 @@
       "DPOP-2#3",
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "dbe7982909cefbcb74614ea5952d5c2532e082326456352981d1529450b003a2",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.669,
+        "hold_ns": 0.33
+      },
+      "scl 1": {
+        "setup_ns": 9.205,
+        "hold_ns": 0.16
+      },
+      "sda 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      }
+    },
+    "bitstream_sha256": "bac311f7f68767d7165fffd16b178bb402c5e97af88fafc7f3ff0b65483b48e7",
+    "configuration_sha256": "05fa5aaa79e6fc53386df835aa501a2c47f4bb69f9b531ed114265682c0790c8",
     "input_sha256": {
       "data.hex": "bf9b85e7b3cc74e51b46f13d40d64610d07ff14a5272692283f78f226c72932f",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c",
@@ -59,7 +105,30 @@
       "DPOP-2#3",
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "68970aee0aff458f4d9eff8fd5a8b14551d0e4bf60b52b6cadc4acaa9deddbcf",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.669,
+        "hold_ns": 0.33
+      },
+      "scl 1": {
+        "setup_ns": 9.205,
+        "hold_ns": 0.16
+      },
+      "sda 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      }
+    },
+    "bitstream_sha256": "92ba351859693b3d8b0e81dc318ae47648e3b2d782ea8da5bf9ab23bf25a7819",
+    "configuration_sha256": "286e1de41858ea1a9120f68ac3e24e938273396431524697249e38d244b50d88",
     "input_sha256": {
       "data.hex": "d386cc70005c9807b81ff338eb89fa78d279e7f5413ebb62a7f92cbf70a9e9de",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c",
@@ -81,7 +150,22 @@
       "DPOP-2#1",
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "024d51484c7dde45194b797dd0fa1a703b5d91f711cf1bc5b7b0c6d698ef994f",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.759,
+        "hold_ns": 0.304
+      }
+    },
+    "bitstream_sha256": "f17d2097090160b06fcc4bb2fbd489755c910d8570c8b8ab1d36a88ff05ad3c5",
+    "configuration_sha256": "4d7a8b1f2ae6f6221ea38e668b14d988ea2e4f567e0240d18704db0aed45644d",
     "input_sha256": {
       "data.hex": "d95ff5476f0353c7241b7fd5fe088b82c348700d74d353da538deac056b80aeb",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c"
@@ -102,7 +186,22 @@
       "DPOP-2#1",
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "309e8d6b49fe586f30bcd8892fae561aa38d0f39dacf95bfaf25567f76015a73",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.227,
+        "hold_ns": 0.131
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.7,
+        "hold_ns": 0.32
+      }
+    },
+    "bitstream_sha256": "3125644b827e6d17c0630aa5efc48a326201e62001de46ef87d568c9f309c60e",
+    "configuration_sha256": "9c42af66dcc69f73c776f052d1e09a463b3df063e20153833d846661125cebdd",
     "input_sha256": {
       "data.hex": "956950edb6c25d134f3d0d2d9a2e927979b0fb7908276fbaa6fcea1862210d1f",
       "program.hex": "28372ba6f7e4d2288dd2ef79885c901a0ecc7929823d44e301da0d20828624ed"
@@ -123,7 +222,22 @@
       "DPOP-2#1",
       "ZPS7-1#1"
     ],
-    "bitstream_sha256": "ff1044d6624ddf2a8109a8d07ed5d2a2d7a65a5a7e5ce2a89b473e33deedd1b1",
+    "synchronizer_links": {
+      "startup 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
+      },
+      "startup 2": {
+        "setup_ns": 8.89,
+        "hold_ns": 0.23
+      },
+      "startup 3": {
+        "setup_ns": 8.759,
+        "hold_ns": 0.304
+      }
+    },
+    "bitstream_sha256": "14a72477aa8b771c08aad256bc2b69699b5e9a8b36e4f90359c8e1a6f70c4aea",
+    "configuration_sha256": "47592366a7cb29f9c4334187ae294d80697912ff359135212f9e84840252d04c",
     "input_sha256": {
       "data.hex": "d95ff5476f0353c7241b7fd5fe088b82c348700d74d353da538deac056b80aeb",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c"

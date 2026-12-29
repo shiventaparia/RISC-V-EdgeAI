@@ -16,6 +16,21 @@ Vivado 2022.2, xc7z020clg400-1, 100 MHz. The table describes complete PL images.
 | Firmware self-test | 1,098 | 421 | 4 | 0.5 | +1.175 / +0.098 | 1,660 |
 | Energy experiment | 1,125 | 467 | 4 | 0.5 | +1.408 / +0.072 | 1,756 |
 
+### Checking asynchronous inputs after routing
+
+The constraints exclude BTN0 and the open-drain sensor pins from synchronous input timing. A direct connection from one of these pins into state logic could therefore leave timing green. Before writing a bitstream, [the Vivado check](../scripts/check_board_io.tcl) compares the top-level ports, pin locations, directions and I/O standards with the PYNQ-Z2 assignments. It also checks Pmod drive and slew, the 8 ns reference and the derived 10 ns clock.
+
+In the routed netlist, BTN0 and PLL lock must feed only the first of four startup registers. SCL and SDA must each feed only the first of two sampling registers. The checker traces fanout across hierarchy, requires each stage to be a flip-flop marked `ASYNC_REG` on the core clock and rejects taps before the final stage. Each adjacent pair must have zero intervening logic levels and nonnegative setup **and** hold slack. The hierarchy names are deliberate. Review this check if you rename or retime the chains.
+
+Each `board_io.rpt` records the destination stage and both slacks in ns. The three sensor-capable images each have five links. The other three images each have three. Across all 24 links the lowest setup and hold margins were +8.669 ns and +0.122 ns. These are synchronizer-only margins. The table above gives whole-design timing. See [the per-link results](board-results.json). These internal timing checks do not measure metastability, board-level signal integrity or I²C rise time.
+
+The [Vivado regression](../scripts/test_board_io.tcl) opens the routed sensor checkpoint twice, checking the unmodified design each time. It rejected both injected faults in Vivado 2022.2.
+
+| Change to the in-memory design | Observed rejection |
+| --- | --- |
+| Disable hold analysis at the second SDA flip-flop | Missing minimum-delay path from SDA stage 0 to stage 1 |
+| Connect raw SCL to the second SDA flip-flop | SCL reaches both SCL stage 0 and SDA stage 1 |
+
 ### Why the live image changed
 
 The legacy extractor stores 6,144 decision boundaries of 41 bits each. The new extractor stores 24 pairs of Q48 coefficients, 112 bits per pair. A 33-step integer square root handles standard deviation. A 35-step serial multiplier handles normalization. The extractor consumes no block RAM. The system still needs half a tile for classifier memory. Yosys 0.23 counted 252,672 and 3,456 generic memory bits including other arrays, a 98.63% reduction.
@@ -76,12 +91,17 @@ do
   vivado -mode batch -source scripts/build_pynq.tcl -tclargs bandx "$mode"
 done
 vivado -mode batch -source scripts/build_pynq.tcl -tclargs stairs live
+vivado -mode batch -source scripts/test_board_io.tcl
 python3 scripts/pynq_bundle.py
 vivado -mode batch -source scripts/probe.tcl -tclargs dual
 vivado -mode batch -source scripts/probe.tcl -tclargs soc
 ```
 
-The bundle checks timing, routing, pin assignments, DRC severity, clocks and memory inputs. It writes `build/PYNQ-Z2-Q48.zip` and `build/board-results.json`. See [the board checklist](board-start.txt). New builds can differ in bitstream timestamps and hashes.
+The `imu` build writes `build/pynq-imu/sensor.dcp` for the two fault injections. The test leaves the saved checkpoint and bitstream unchanged. CI exercises the report parser with synthetic cases. The routed checks require Vivado.
+
+The bundle checks timing, routing, pin assignments, DRC severity, clocks and memory inputs. It requires a complete I/O report for each image after the implementation reports and before the bitstream. It writes `build/PYNQ-Z2-Q48.zip` and `build/board-results.json`. See [the board checklist](board-start.txt). New builds can differ in bitstream timestamps and hashes.
+
+Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In the rerun with the I/O checks enabled, each of the six 4,045,564-byte configuration payloads matched its own saved pre-check build byte for byte. This comparison uses the earlier Q48-era builds on this branch. The v1.0 images remain separate.
 
 For a vectorless test run `vivado -mode batch -source scripts/vivado_power.tcl -tclargs build/probe-dual/routed.dcp none build/probe-dual/power.rpt`. The script also accepts SAIF input. The local test used Vivado default switching activity. [Board energy](energy.md) requires a physical measurement.
 

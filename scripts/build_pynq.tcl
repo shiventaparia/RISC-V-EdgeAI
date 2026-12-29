@@ -65,9 +65,16 @@ report_utilization -file utilization.rpt
 report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt
 report_drc -file drc.rpt
 report_clocks -file clocks.rpt
-if {$mode in {imu live energy}} {report_io -file pins.rpt}
+report_io -file pins.rpt
 set setup [get_property SLACK [get_timing_paths -delay_type max]]
 set hold [get_property SLACK [get_timing_paths -delay_type min]]
 puts "PYNQ $image $mode WNS=$setup WHS=$hold"
 if {$setup eq "" || $hold eq "" || $setup < 0 || $hold < 0} {error "PYNQ timing failed"}
+source [file join $root scripts check_board_io.tcl]
+set audit [board_io::check $image $mode]
+set fd [open board_io.rpt w]
+puts $fd $audit
+close $fd
+puts $audit
+if {$mode eq "imu"} {write_checkpoint -force sensor.dcp}
 write_bitstream -force [file join $out har.bit]
