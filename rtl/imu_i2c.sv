@@ -40,6 +40,21 @@ module imu_i2c #(
     wire reading = phase == READ;
     wire ack = bit_no == 8;
 
+    // A target can release SCL just before a quarter tick. A single high
+    // sample then leaves only 2.5 us before FALL or STOP at 100 MHz.
+    // Require SCL high from an early point in this quarter through the
+    // decision tick. Allow two clocks for the synchronizer (divider starts
+    // at zero). A late release retries on the next tick, with the same
+    // timeout budget. At QUARTER=250 the next edge is >=4.36 us away
+    // from the early observation. RE_HIGH already has an extra RE_GUARD.
+    localparam [DIV_W-1:0] EARLY = DIV_W'(QUARTER/4 + 1);
+    logic high_seen;
+    always_ff @(posedge clk) begin
+        if (reset || !scl) high_seen <= 0;
+        else if (divider == EARLY) high_seen <= 1;
+    end
+    wire high_ready = scl && (QUARTER < 4 || high_seen);
+
     always_ff @(posedge clk) begin
         done <= 0;
         if (reset) begin
@@ -89,7 +104,7 @@ module imu_i2c #(
                 end
                 CLEAR_LOW: state <= CLEAR_RISE;
                 CLEAR_RISE: begin scl_low <= 0; state <= CLEAR_HIGH; end
-                CLEAR_HIGH: if (scl) state <= CLEAR_FALL;
+                CLEAR_HIGH: if (high_ready) state <= CLEAR_FALL;
                 CLEAR_FALL: begin
                     scl_low <= 1;
                     pulses <= pulses + 1'b1;
@@ -104,7 +119,7 @@ module imu_i2c #(
                     state <= RISE;
                 end
                 RISE: begin scl_low <= 0; state <= SAMPLE; end
-                SAMPLE: if (scl) begin
+                SAMPLE: if (high_ready) begin
                     if (reading && !ack) data <= {data[118:0],sda};
                     else if (ack && !reading) begin
                         if (sda) error <= 1;
@@ -151,7 +166,7 @@ module imu_i2c #(
                 end
                 STOP_LOW: begin sda_low <= 1; state <= STOP_RISE; end
                 STOP_RISE: begin scl_low <= 0; state <= STOP_HIGH; end
-                STOP_HIGH: if (scl) state <= RELEASE;
+                STOP_HIGH: if (high_ready) state <= RELEASE;
                 RELEASE: begin sda_low <= 0; state <= CHECK; end
                 CHECK: begin
                     done <= 1;
@@ -192,6 +207,11 @@ module imu_i2c #(
                 if ($past(start)) assert(state == FREE && budget == TIMEOUT && divider == 0);
                 else assert(state == IDLE);
             end else begin
+                // An unqualified high cannot advance a one-quarter wait.
+                // The timeout branch still has priority and releases the bus.
+                if (QUARTER >= 4 && $past(budget != 0 && (!scl || !high_seen) &&
+                          (state == SAMPLE || state == STOP_HIGH || state == CLEAR_HIGH)))
+                    assert(state == $past(state));
                 assert(done == (state == IDLE));
                 if ($past(divider != QUARTER-1)) begin
                     assert(!done && budget == $past(budget));

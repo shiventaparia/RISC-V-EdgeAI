@@ -33,6 +33,16 @@ live:
 	$(PYTHON) scripts/live_imu.py fixture --simulate
 	$(PYTHON) scripts/compare_features_area.py
 
+.PHONY: i2c-timing
+i2c-timing:
+	mkdir -p build/i2c-timing
+	$(IVERILOG) -g2012 -s imu_i2c_timing_tb -o build/i2c-timing/rtl rtl/imu_i2c.sv tb/imu_i2c_timing_tb.sv
+	$(VVP) build/i2c-timing/rtl +CSV=build/i2c-timing/rtl.csv
+	$(YOSYS) -q -p 'read_verilog -sv rtl/imu_i2c.sv; synth -top imu_i2c; write_verilog -noattr build/i2c-timing/netlist.v'
+	$(IVERILOG) -g2012 -s imu_i2c_timing_tb -o build/i2c-timing/gates build/i2c-timing/netlist.v tb/imu_i2c_timing_tb.sv
+	$(VVP) build/i2c-timing/gates +CSV=build/i2c-timing/gates.csv
+	cmp build/i2c-timing/rtl.csv build/i2c-timing/gates.csv
+
 soc:
 	$(PYTHON) scripts/gen_soc_test.py
 	$(IVERILOG) -g2012 -s soc_tb -o build/soc_tb $(RTL) fpga/edgeai_soc.sv tb/soc_tb.sv
