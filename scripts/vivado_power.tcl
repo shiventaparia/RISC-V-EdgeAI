@@ -1,15 +1,20 @@
-# Vivado simulation-based SAIF/VCD power estimation (no physical board needed).
-# Run after implementing a design checkpoint (e.g. build/impl-overlap or pynq-bandx-fast).
-# Usage: vivado -mode batch -source scripts/vivado_power.tcl -tclargs <dcp_path> <saif_or_vcd> <out_rpt>
+# Estimate power using a SAIF, or Vivado default activity with "none".
+# Example checkpoint: build/probe-dual/routed.dcp from scripts/probe.tcl.
+# These are model estimates. No board energy measurement is implied.
 set dcp [lindex $argv 0]
 set act [lindex $argv 1]
 set out [lindex $argv 2]
-if {$dcp eq "" || $out eq ""} {
+if {[llength $argv] != 3 || ![file isfile $dcp] || $out eq ""} {
     error "Usage: vivado_power.tcl <routed.dcp> <activity.saif|none> <power.rpt>"
 }
+if {$act ne "none" && (![file isfile $act] || [string tolower [file extension $act]] ne ".saif")} {
+    error "Expected an existing SAIF activity file or none"
+}
 open_checkpoint $dcp
-if {$act ne "" && $act ne "none"} {
+if {$act ne "none"} {
     read_saif $act
+} else {
+    puts "VECTORLESS ESTIMATE: no simulation activity supplied"
 }
 report_power -file $out
 puts "POWER REPORT WRITTEN: $out"

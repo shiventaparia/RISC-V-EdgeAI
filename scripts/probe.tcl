@@ -31,6 +31,16 @@ opt_design
 place_design
 phys_opt_design
 route_design
+set initial_slack [get_property SLACK [get_timing_paths -delay_type max]]
+if {$initial_slack ne "" && $initial_slack < 0} {
+    # Preserve an independently inspectable pre-optimization route. Reopening
+    # the checkpoint also reproduces the isolated post-route timing experiment.
+    puts "PRE_PHYS config=$mode WNS=$initial_slack"
+    write_checkpoint -force pre_phys.dcp
+    close_design
+    open_checkpoint pre_phys.dcp
+    phys_opt_design -directive AggressiveExplore
+}
 report_route_status -file route.rpt
 report_utilization -file utilization.rpt
 report_timing_summary -delay_type min_max -report_unconstrained -file timing.rpt

@@ -2,6 +2,8 @@
 
 Two independent PL images use the same sensor controller. The first helps check the sensor without the classifier. The second performs acquisition, feature extraction and repeated RV32 inference. Vivado routed both designs. RTL tests drive the internal clock directly, bypassing the physical PLL. **No physical board or live sensor measurement has been made.**
 
+The [v1.0 release](https://github.com/shiventaparia/RISC-V-EdgeAI/releases/tag/v1.0) uses the original table-based extractor. The integrated build uses Q48 arithmetic and adds stuck-sample detection. See [board results and hashes](board-results.json) before comparing builds.
+
 ## First board session
 
 Use one MPU6050 breakout compatible with **3.3 V supply and 3.3 V logic**. Check its schematic before powering it. Disconnect the ESP32 and any other controller. Power off before changing connections. Check the pin 1 mark on **Pmod B** against [PYNQ-Z2 manual section 16, table 14](https://pynq.tue.nl/doc/pynqz2_user_manual_v1_0.pdf#page=24).
@@ -58,13 +60,19 @@ The [register controller](../rtl/mpu6050.sv) follows the [InvenSense register ma
 | 0x38 | Enable data ready with 0x01 |
 | 0x3A–0x48 | Read status and 14 bytes together. Require fresh data, skip temperature and unpack signed big-endian axes |
 
-All six persistent settings are read back. After warmup, burst starts are 5,000,000 clocks apart. The controller takes the latest available sample every 50 ms. It does not buffer the intervening sensor updates. An all-zero or all-one six-axis payload, a missing ready flag, failed transfer, missed deadline or unavailable consumer triggers a retry. There is no integrity code on these sensor bytes. A plausible corrupted value can still pass.
+All six persistent settings are read back. After warmup, burst starts are 5,000,000 clocks apart. The controller takes the latest available sample every 50 ms. It does not buffer the intervening sensor updates. An all-zero or all-one six-axis payload, a missing ready flag, failed transfer, missed deadline or unavailable consumer triggers a retry. By default, 16 identical complete readings also trigger recovery. The optional stale-frame tolerance defaults to one poll. Rail saturation is flagged internally and does not have its own LED code. There is no integrity code on these sensor bytes. A plausible corrupted value can still pass.
 
 **Unit assumption.** The [BandX release](https://zenodo.org/records/14543551) supplies physical readings without raw register dumps. Inverting 9.80665/16384 m/s² per count and π/(180 × 131) rad/s per count put every held-out reading within 0.003018 counts of a signed integer. This is evidence for these scales. It does not establish a new device's orientation or bias. The separate [ESP32 capture sketch](capture.md) uses ±500°/s and records degrees/s. Do not feed that column directly to the BandX model.
 
 ## Integer feature datapath
 
 The [extractor](../rtl/imu_features.sv) reuses one axis datapath and first-row initialization. It stores running statistics instead of the full window. For each axis, let S be the signed sum and Q the sum of squares over 40 readings.
+
+The default extractor replaces the cut table with 24 pairs of fixed-point coefficients from `params.hex`. For the standard deviation it uses an integer square root with 12 fractional bits. A serial multiplier starts with the bias and adds or subtracts shifted coefficients for 35 cycles. Rounding to nearest with ties to even and INT8 saturation are applied to the resulting Q48 value. It matched every reconstructed validation byte. Arithmetic near a rounding boundary may differ from full precision on new recordings.
+
+### Legacy cut-table path
+
+Select `USE_CUT_ROM=1` on the feature module to compare the v1.0 path in simulation. Each implementation is tested against the same expected bytes.
 
 | Output byte positions | Statistic | Integer compared to ROM cuts |
 | --- | --- | --- |
@@ -75,7 +83,11 @@ The [extractor](../rtl/imu_features.sv) reuses one axis datapath and first-row i
 
 For each output, [the generator](../scripts/live_imu.py) inverts the training normalization, scale 32 and round-to-nearest-even quantizer. It converts each decision boundary to a minimum integer metric. Standard deviation uses a squared nonnegative boundary, with negative thresholds always satisfied. Both 40Q and S² are bounded by 1,600 × 2³⁰, which fits 41 unsigned bits. A difference is computed with 17 signed bits to preserve the jump from −32,768 to 32,767.
 
-The ROM has 24 × 256 entries of 41 bits. The generator uses exact ratios of the stored binary64 constants to avoid rounding a cut by one count. Eight successive comparisons choose the highest admissible biased code. Flipping bit seven gives a signed INT8 byte. This trades block RAM for elimination of runtime floating point, division and square root. The [loader](../fpga/live_classifier.sv) writes six little-endian words while the CPU is reset. Only after all six writes does the [optimized firmware](inference.md) execute. Its watchdog allows 4,096 clocks. No prerecorded inputs are initialized in the live RAM.
+The ROM has 24 × 256 entries of 41 bits. The generator uses exact ratios of the stored binary64 constants to avoid rounding a cut by one count. Eight successive comparisons choose the highest admissible biased code. Flipping bit seven gives a signed INT8 byte. This trades block RAM for elimination of runtime floating point, division and square root.
+
+### Common classifier path
+
+The [loader](../fpga/live_classifier.sv) writes six little-endian words while the CPU is reset. Only after all six writes does the [optimized firmware](inference.md) execute. Its watchdog allows 4,096 clocks. No prerecorded inputs are initialized in the live RAM.
 
 ## Reproduce
 
@@ -95,26 +107,37 @@ vivado -mode batch -source scripts/build_pynq.tcl -tclargs bandx imu
 vivado -mode batch -source scripts/build_pynq.tcl -tclargs bandx live
 ```
 
-The diagnostic needs no trained model. Its output is `build/pynq-imu/har.bit`. The classifier is `build/pynq-bandx-live/har.bit`. The build script checks setup and hold and never programs a device. The original replay, fast replay and self-test modes remain separate.
+The diagnostic needs no trained model. Its output is `build/pynq-imu/har.bit`. The current classifier is `build/pynq-bandx-live-q48/har.bit`. The older `build/pynq-bandx-live` directory is not the Q48 output. The build script checks setup and hold and never programs a device. The original replay, fast replay and self-test modes remain separate.
 
 For an additional check of the feature datapath after generic Yosys synthesis, run the following with Yosys 0.23 and its simulation library. The netlist retains generic arithmetic and memory cells. This tests synthesis transformations independently of Vivado routing.
 
 ```sh
 cd build/live/bandx
 yosys -p 'read_verilog -sv ../../../rtl/imu_features.sv; synth -top imu_features -run :fine; check -assert; write_verilog -noattr feature_coarse.v'
-iverilog -g2012 -s imu_features_tb -Pimu_features_tb.VECTORS=1248 -o ../../feature_coarse_tb /usr/share/yosys/simlib.v feature_coarse.v ../../../tb/imu_features_tb.sv
+iverilog -g2012 -DPOST_SYNTH -s imu_features_tb -Pimu_features_tb.VECTORS=1248 -o ../../feature_coarse_tb /usr/share/yosys/simlib.v feature_coarse.v ../../../tb/imu_features_tb.sv
 vvp ../../feature_coarse_tb
+```
+
+For a faster check of the same generic netlist, use Verilator from the same directory. The Q48 post-synthesis bench matched 29,952 bytes and 1,147 clocks per vector for each model. To repeat for the stair model, start in `build/live/stairs` and run the synthesis command there before compiling. These checks cover the generic netlist. The timing numbers below come from the separate Vivado implementation.
+
+```sh
+verilator --binary --timing -j 3 -Wno-fatal -DPOST_SYNTH --top-module imu_features_tb -GVECTORS=1248 --Mdir obj_coarse feature_coarse.v ../../../tb/imu_features_tb.sv -v /usr/share/yosys/simlib.v
+./obj_coarse/Vimu_features_tb
 ```
 
 ## Verification record
 
 - Reconstructing 49,920 six-axis rows from all 1,248 held-out windows preserved all 29,952 feature bytes. Every one of the 21,216 reference words matched the earlier replay, including mistakes. Accuracy remained 976/1,248 (78.21%).
-- Icarus compared all feature bytes, hidden activations, logits and classes. From the final accepted sample edge inclusive, the vector took 469 clocks and the result took 1,756–1,789 clocks. These counts exclude sensor acquisition, the final I²C transfer and the LED update. The dominant input interval remains about two seconds per non-overlapping window.
+- Icarus compared all feature bytes, hidden activations, logits and classes. From the final accepted sample edge inclusive, the Q48 vector took 1,147 clocks and the result took 2,434–2,467 clocks with the original model. The v1.0 cut-table path took 469 and 1,756–1,789 clocks respectively. These counts exclude sensor acquisition, the final I²C transfer and the LED update. The dominant input interval remains about two seconds per non-overlapping window.
 - Synthetic checks exercised signed limits, constant inputs, abrupt steps, reset during accumulation, output stalls, partial input writes, CPU restart and a deliberately hung CPU.
 - The [pin-level bench](../tb/live_system_tb.sv) exercised 159 accepted samples and three complete classifications in each accelerated run. It tested wrong device ID, NACK, readback mismatch, stale sample 40, invalid frames, clock stretching, stuck wires, mid-read timeout and recovery. A separate nominal run checked initialization, two reads, SCL high and low minima and the 5,000,000-cycle poll interval. Digital simulation uses ideal pull-ups and does not model rise time, voltage, metastability or a physical breakout.
 - [Yosys temporal induction](../scripts/check_i2c.tcl) proved state and counter bounds, bus release, completion pulses, reset and progress toward timeout with arbitrary line values. It does not prove MPU6050 behavior or all I²C protocol rules.
 
-### Vivado 2022.2 after routing
+### Integrated build in Vivado 2022.2
+
+The original and stair-weighted Q48 classifiers each used 2,565 LUTs, 1,660 registers, six DSPs and 0.5 BRAM tiles. All 4,229 routable nets were routed. Setup and hold slack were +0.909 ns and +0.087 ns at 100 MHz. The sensor diagnostic used 442 LUTs, 378 registers, three DSPs and no BRAM. All 822 nets routed with +2.502 ns setup and +0.122 ns hold. See the [full comparison](upgrades.md).
+
+### v1.0 reference builds in Vivado 2022.2
 
 | Image on xc7z020clg400-1 | LUTs | Registers | DSPs | BRAM tiles | Setup | Hold | Routed nets |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

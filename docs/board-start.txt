@@ -1,0 +1,28 @@
+RISC-V-EdgeAI / PYNQ-Z2 / Vivado 2022.2 / Q48 builds
+
+Simulation and routing have been checked. Physical operation is pending.
+Check SHA256SUMS.txt and read docs/live-imu.md before connecting the sensor.
+The report headers omit local workstation names and project paths.
+Read the DRC warnings, including ZPS7-1 and DSP pipeline recommendations.
+Program one har.bit at a time, targeting the XC7Z020 in Vivado Hardware Manager.
+Use volatile JTAG programming only. Do not program flash. BTN0 restarts the design.
+
+1. Without a sensor, try selftest/har.bit. 1110 indicates completion of the
+   twelve-case firmware check. 1111 indicates failure. See docs/inference.md.
+2. fast/har.bit replays one prerecorded window. Expected LED code is 1000.
+3. Power off before rewiring. Check the 3.3 V MPU6050 breakout and Pmod B
+   orientation using docs/live-imu.md. Run sensor/har.bit first. Look for
+   the heartbeat and record the LED codes in bench-log.csv.
+4. live/har.bit uses the original model. stairs/har.bit has the same interface
+   and uses the weighted model. Both use the Q48 extractor. A window takes 40
+   fresh readings. See docs/stairs.md for the trade-off in stair recall.
+5. Disconnect the sensor before energy/har.bit. Pmod B pin 3 is an OUTPUT.
+   Read docs/energy.md before attaching measurement instruments.
+
+See board-results.json for per-image hashes and post-route timing estimates.
+Each board_io.rpt lists the image and mode, followed by one LINK per timed
+stage pair. The columns are chain, destination stage, setup ns and hold ns.
+These checks cannot verify the physical wiring, sensor or pull-ups.
+Models derived from BandX-Activity v1.0 by Bidyut Saha and Riya Samanta,
+CC BY 4.0. See docs/activity.md for attribution and transformations.
+https://github.com/shiventaparia/RISC-V-EdgeAI

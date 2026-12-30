@@ -53,11 +53,15 @@ The hardware extractor matched all 29,952 expected feature bytes per model on re
 
 ## Engineering upgrades
 
+The current live classifier uses **0.5 BRAM tiles**, down from 11 in v1.0, for 446 extra LUTs and 678 additional clocks per window. Both Q48 models routed at 100 MHz with +0.909 ns setup and +0.087 ns hold slack. The linked v1.0 release preserves the earlier implementation.
+
+The [post-route check](docs/upgrades.md#checking-asynchronous-inputs-after-routing) caught both a bypassed sensor synchronizer and a hidden hold path in fault-injection tests. See the [build instructions](docs/upgrades.md#verification-and-reproduction) and [board checklist](docs/board-start.txt) for the six current images.
+
 See the [integration notes](docs/upgrades.md) for the Q48 feature extractor, sensor fault handling, dual-neuron DSP experiment, MMIO SoC, C firmware, formal checks, ASIC workflow and subject-level model analysis.
 
 ## Reproduce the checks
 
-Install Python 3 with NumPy, Make, Icarus Verilog, Yosys, Verilator and a C++ compiler. Run `make ci` on Linux or WSL. CI uses synthetic inputs. The recorded-data runs require the [dataset setup](docs/activity.md#reproduce-the-experiment).
+Install Python 3 with NumPy, Make, Icarus Verilog, Yosys, Verilator and a C++ compiler. Run `make firmware` separately with the RISC-V bare-metal GCC toolchain for the C interrupt demo. Run `make ci` on Linux or WSL. CI uses synthetic inputs. The recorded-data runs require the [dataset setup](docs/activity.md#reproduce-the-experiment).
 
 The suite includes 38 ALU tests, 1,024 DOT4 comparisons, 4,128 instruction steps, differential tests, protocol checks, formal properties, lint, coverage and eight mutation tests. Full ISA compliance and ASIC implementation remain open. The optional Windows XSim runner encountered a bundled GCC DLL relocation error. Icarus and Verilator supplied the simulation results.
 
