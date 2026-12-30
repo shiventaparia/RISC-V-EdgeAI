@@ -161,7 +161,8 @@ def main():
               "docs/energy.md", "docs/stairs.md", "docs/upgrades.md",
               "docs/images/dot4-overlap-wave.svg", "docs/images/i2c-recovery-wave.svg",
               "docs/images/memory-reduction.svg", "docs/images/confusion-matrix.svg",
-              "docs/images/subject-accuracy.svg", "docs/images/quantization-ablation.svg"]:
+              "docs/images/subject-accuracy.svg", "docs/images/quantization-ablation.svg",
+              "docs/images/scl-stretch.svg"]:
         files[p] = (ROOT/p).read_bytes()
     files["START-HERE.txt"] = (ROOT/"docs/board-start.txt").read_bytes()
     files["board-results.json"] = (json.dumps(results, indent=2)+"\n").encode()

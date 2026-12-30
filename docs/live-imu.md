@@ -125,17 +125,43 @@ verilator --binary --timing -j 3 -Wno-fatal -DPOST_SYNTH --top-module imu_featur
 ./obj_coarse/Vimu_features_tb
 ```
 
+## Clock stretching at the board clock ratio
+
+The earlier [read-contention failure](clock-stretch.md) came from the simulated target. A separate timing sweep found a controller problem. In [the PR #15 implementation](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/b7640ccdf13f8c1f28cdd7f5c46e7a435f76dc64/rtl/imu_i2c.sv), releasing SCL shortly before the sampling tick could leave just one 2.5 µs quarter before the next falling edge. The same issue affected the bus-clear pulse and STOP setup. Standard-mode I²C requires at least 4.0 µs for both SCL high and STOP setup. See [NXP UM10204, Table 11](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=44).
+
+The controller now checks synchronized SCL early in each quarter and clears that observation whenever it samples a low. A late rise defers the decision by a quarter. Normal high intervals still take 5 µs. The timeout continues counting during the wait. Repeated START already has a separate guard quarter.
+
+![Simulated SCL high intervals before and after the late-release fix](images/scl-stretch.svg)
+
+The [pin-level sweep](../tb/imu_i2c_timing_tb.sv) holds SCL low for 2,501 to 4,991 ns after the controller releases it, in 10 ns steps. Each of the 250 phases runs once with an address NACK and once with bus recovery. Two unstretched controls bring the total to 502 transactions. Each checks one SCL high interval and one STOP setup interval. The plot shows the data pulses. Bus-clear and STOP intervals matched those pulses at each tested phase.
+
+| Digital simulation | Shortest SCL high | Shortest STOP setup | Violations / 1,004 checks |
+| --- | ---: | ---: | ---: |
+| PR #15 RTL | 2.529 µs | 2.529 µs | 592 |
+| Fixed RTL | 4.389 µs | 4.389 µs | 0 |
+| Fixed generic Yosys netlist | 4.389 µs | 4.389 µs | 0 |
+
+Run `make i2c-timing` to simulate the RTL and generic netlist and compare the two CSVs in `build/i2c-timing/` byte for byte. `make mutate` deliberately removes the early check and requires the timing test to detect the fault. To reproduce the historical failure in a clone with the merge commit, run the following after `make i2c-timing`. The last command should fail with 592 violations.
+
+```sh
+git show b7640cc:rtl/imu_i2c.sv > build/i2c-timing/before.sv
+iverilog -g2012 -s imu_i2c_timing_tb -o build/i2c-timing/before build/i2c-timing/before.sv tb/imu_i2c_timing_tb.sv
+vvp build/i2c-timing/before +CSV=build/i2c-timing/before.csv
+```
+
+These results use digital edges and zero-delay logic. They do not include pad delays, analog rise times or metastability. At the bench, record the shortest high interval, low interval and STOP setup on the actual bus. A target that never stretches SCL can verify normal operation only.
+
 ## Verification record
 
 - Reconstructing 49,920 six-axis rows from all 1,248 held-out windows preserved all 29,952 feature bytes. Every one of the 21,216 reference words matched the earlier replay, including mistakes. Accuracy remained 976/1,248 (78.21%).
 - Icarus compared all feature bytes, hidden activations, logits and classes. From the final accepted sample edge inclusive, the Q48 vector took 1,147 clocks and the result took 2,434–2,467 clocks with the original model. The v1.0 cut-table path took 469 and 1,756–1,789 clocks respectively. These counts exclude sensor acquisition, the final I²C transfer and the LED update. The dominant input interval remains about two seconds per non-overlapping window.
 - Synthetic checks exercised signed limits, constant inputs, abrupt steps, reset during accumulation, output stalls, partial input writes, CPU restart and a deliberately hung CPU.
-- The [pin-level bench](../tb/live_system_tb.sv) exercised 159 accepted samples and three complete classifications in each accelerated run. It tested wrong device ID, NACK, readback mismatch, stale sample 40, invalid frames, clock stretching, stuck wires, mid-read timeout and recovery. A separate nominal run checked initialization, two reads, SCL high and low minima and the 5,000,000-cycle poll interval. Digital simulation uses ideal pull-ups and does not model rise time, voltage, metastability or a physical breakout.
+- The [pin-level bench](../tb/live_system_tb.sv) exercised 159 accepted samples and three complete classifications in each accelerated run. It tested wrong device ID, NACK, readback mismatch, stale sample 40, invalid frames, clock stretching, stuck wires, mid-read timeout and recovery. A separate nominal run checked initialization, one stretched and one normal burst, SCL high and low minima and the 5,000,000-cycle poll interval.
 - [Yosys temporal induction](../scripts/check_i2c.tcl) proved state and counter bounds, bus release, completion pulses, reset and progress toward timeout with arbitrary line values. It does not prove MPU6050 behavior or all I²C protocol rules.
 
 ### Integrated build in Vivado 2022.2
 
-The original and stair-weighted Q48 classifiers each used 2,565 LUTs, 1,660 registers, six DSPs and 0.5 BRAM tiles. All 4,229 routable nets were routed. Setup and hold slack were +0.909 ns and +0.087 ns at 100 MHz. The sensor diagnostic used 442 LUTs, 378 registers, three DSPs and no BRAM. All 822 nets routed with +2.502 ns setup and +0.122 ns hold. See the [full comparison](upgrades.md).
+The original and stair-weighted Q48 classifiers each used 2,564 LUTs, 1,661 registers, six DSPs and 0.5 BRAM tiles. All 4,224 routable nets were routed. Setup and hold slack were +1.096 ns and +0.095 ns at 100 MHz. The sensor diagnostic used 445 LUTs, 379 registers, three DSPs and no BRAM. All 827 nets routed with +2.261 ns setup and +0.053 ns hold. See the [full comparison](upgrades.md).
 
 ### v1.0 reference builds in Vivado 2022.2
 
