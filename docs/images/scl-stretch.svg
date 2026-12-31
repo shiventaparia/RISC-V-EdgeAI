@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 514" width="960" height="514" role="img" aria-labelledby="title desc">
+  <title id="title">I²C timing after a stretched clock</title>
+  <desc id="desc">At 100 MHz, holding SCL low for 2501 through 4991 ns in 10 ns steps gave a minimum high time of 2529 ns before the fix and 4389 ns with the early check. The Standard-mode minimum is 4000 ns. The STOP setup and first bus-clear high intervals matched the data pulse in each simulation.</desc>
+  <rect width="960" height="514" fill="#f8fafc"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#142b43">
+    <text x="56" y="47" font-size="27" font-weight="700">SCL high time after clock stretching</text>
+    <text x="56" y="78" font-size="17" fill="#42566c">100 MHz RTL simulation · 250 release phases · ideal open-drain lines</text>
+    <g font-size="15" font-weight="600">
+      <path d="M568 106h36" stroke="#007566" stroke-width="4"/>
+      <text x="613" y="111">Fixed</text>
+      <path d="M697 106h36" stroke="#ac472a" stroke-width="4" stroke-dasharray="7 4"/>
+      <text x="742" y="111">Before (PR #15)</text>
+      <text x="100" y="111">High interval (µs)</text>
+    </g>
+    <rect x="100" y="130" width="760" height="280" fill="#fff"/>
+    <rect x="100" y="298" width="760" height="112" fill="#fff1e8"/>
+    <path d="M100 130h760M100 186h760M100 242h760M100 354h760M100 410h760M100 130v280M252 130v280M404 130v280M556 130v280M708 130v280M860 130v280" fill="none" stroke="#d8e1ea"/>
+    <path d="M100 298h760" stroke="#687486" stroke-dasharray="3 4" stroke-width="1.6"/>
+    <g font-size="15" fill="#40546b">
+      <g text-anchor="end">
+        <text x="85" y="135">7</text><text x="85" y="191">6</text><text x="85" y="247">5</text>
+        <text x="85" y="303">4</text><text x="85" y="359">3</text><text x="85" y="415">2</text>
+      </g>
+      <g text-anchor="middle">
+        <text x="100" y="438">2.5</text><text x="252" y="438">3.0</text><text x="404" y="438">3.5</text>
+        <text x="556" y="438">4.0</text><text x="708" y="438">4.5</text><text x="860" y="438">5.0</text>
+        <text x="480" y="479" font-size="17" font-weight="600">Extra time the target held SCL low (µs)</text>
+      </g>
+      <text x="116" y="325">Below the 4.0 µs minimum</text>
+    </g>
+    <!-- CSV coordinates in ns. Consecutive collinear samples are condensed.
+         Breaks separate points where a controller tick changes the interval. -->
+    <g transform="translate(-660 522) scale(.304 -.056)" fill="none">
+      <path d="M2501 4999L3111 4389M3121 6879L4991 5009" vector-effect="non-scaling-stroke" stroke="#007566" stroke-width="5"/>
+      <path d="M2501 4999L4971 2529M4981 5019L4991 5009" vector-effect="non-scaling-stroke" stroke="#ac472a" stroke-width="2.8" stroke-dasharray="8 5"/>
+    </g>
+    <g font-size="16" font-weight="700">
+      <circle cx="285.744" cy="276.216" r="5.5" fill="#007566"/>
+      <path d="M286 270v-56h-16" fill="none" stroke="#007566"/>
+      <text x="119" y="210" fill="#006458">Min 4.389 µs</text>
+      <circle cx="851.184" cy="380.376" r="5.5" fill="#ac472a"/>
+      <text x="717" y="397" fill="#96371e">Min 2.529 µs</text>
+    </g>
+  </g>
+</svg>

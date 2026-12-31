@@ -39,12 +39,13 @@ def main() -> None:
         "memory-reduction.svg",
         "dot4-overlap-wave.svg",
         "i2c-recovery-wave.svg",
+        "scl-stretch.svg",
     ):
         p = ROOT / "docs/images" / name
         if not p.exists() or p.stat().st_size < 500:
             raise AssertionError(f"Missing or empty SVG artifact: {p}")
 
-    print("METRICS DRIFT CHECK PASS: docs/metrics.json, docs/ml-rigor.json and 6 SVGs agree")
+    print("METRICS DRIFT CHECK PASS: checked metrics and presence of 7 SVGs")
 
 
 if __name__ == "__main__":

@@ -9,12 +9,16 @@ Vivado 2022.2, xc7z020clg400-1, 100 MHz. The table describes complete PL images.
 | Image | LUTs | FFs | DSPs | BRAM tiles | Setup / hold (ns) | Routed nets |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | v1.0 live reference | 2,119 | 1,341 | 6 | 11 | +0.859 / +0.082 | 3,587 |
-| Sensor check | 442 | 378 | 3 | 0 | +2.502 / +0.122 | 822 |
-| Original model, Q48 | 2,565 | 1,660 | 6 | 0.5 | +0.909 / +0.087 | 4,229 |
-| Stair-weighted model, Q48 | 2,565 | 1,660 | 6 | 0.5 | +0.909 / +0.087 | 4,229 |
+| PR #15 sensor reference | 442 | 378 | 3 | 0 | +2.502 / +0.122 | 822 |
+| PR #15 Q48 reference, either model | 2,565 | 1,660 | 6 | 0.5 | +0.909 / +0.087 | 4,229 |
+| Sensor check | 445 | 379 | 3 | 0 | +2.261 / +0.053 | 827 |
+| Original model, Q48 | 2,564 | 1,661 | 6 | 0.5 | +1.096 / +0.095 | 4,224 |
+| Stair-weighted model, Q48 | 2,564 | 1,661 | 6 | 0.5 | +1.096 / +0.095 | 4,224 |
 | Fast replay | 1,031 | 413 | 4 | 0.5 | +1.187 / +0.050 | 1,621 |
 | Firmware self-test | 1,098 | 421 | 4 | 0.5 | +1.175 / +0.098 | 1,660 |
 | Energy experiment | 1,125 | 467 | 4 | 0.5 | +1.408 / +0.072 | 1,756 |
+
+The [late-release fix](live-imu.md#clock-stretching-at-the-board-clock-ratio) adds one flip-flop per sensor design. The sensor diagnostic lost 0.241 ns of setup margin and 0.069 ns of hold margin. The two live routes gained 0.187 ns of setup margin. Placement and routing can change between builds, so these differences describe the specific builds above.
 
 ### Checking asynchronous inputs after routing
 
@@ -22,7 +26,7 @@ The constraints exclude BTN0 and the open-drain sensor pins from synchronous inp
 
 In the routed netlist, BTN0 and PLL lock must feed only the first of four startup registers. SCL and SDA must each feed only the first of two sampling registers. The checker traces fanout across hierarchy, requires each stage to be a flip-flop marked `ASYNC_REG` on the core clock and rejects taps before the final stage. Each adjacent pair must have zero intervening logic levels and nonnegative setup **and** hold slack. The hierarchy names are deliberate. Review this check if you rename or retime the chains.
 
-Each `board_io.rpt` records the destination stage and both slacks in ns. The three sensor-capable images each have five links. The other three images each have three. Across all 24 links the lowest setup and hold margins were +8.669 ns and +0.122 ns. These are synchronizer-only margins. The table above gives whole-design timing. See [the per-link results](board-results.json). These internal timing checks do not measure metastability, board-level signal integrity or I²C rise time.
+Each `board_io.rpt` records the destination stage and both slacks in ns. The three sensor-capable images each have five links. The other three images each have three. Across all 24 links the lowest setup and hold margins were +8.700 ns and +0.122 ns. These are synchronizer-only margins. The table above gives whole-design timing. See [the per-link results](board-results.json). These internal timing checks do not measure metastability, board-level signal integrity or I²C rise time.
 
 The [Vivado regression](../scripts/test_board_io.tcl) opens the routed sensor checkpoint twice, checking the unmodified design each time. It rejected both injected faults in Vivado 2022.2.
 
@@ -37,7 +41,7 @@ The legacy extractor stores 6,144 decision boundaries of 41 bits each. The new e
 
 The first combined build still copied `cuts.hex` while the new RTL read `params.hex`. The build now checks the number and width of the coefficients and writes to a separate Q48 directory. With the right parameters, the initial 100 MHz route missed setup by 0.161 ns. Vivado reported 23 logic levels from the product sign to the feature register. Initializing the accumulator with the signed bias and accumulating signed partial products removes the final negate and bias add. Neither model required a new feature clock or a change to the sensor rate.
 
-Compared with v1.0, the change frees **10.5 BRAM tiles** for **446 additional LUTs and 319 FFs**. The vector is ready in 1,147 clocks, up from 469. The difference is 6.78 µs at the target clock on a nominal two-second window. The original model returns its class in 2,434–2,467 clocks from the final sample edge. The stair model takes 2,429–2,464. These include feature generation and CPU execution.
+Compared with v1.0, the current live build frees **10.5 BRAM tiles** for **445 additional LUTs and 320 FFs**. The vector is ready in 1,147 clocks, up from 469. The difference is 6.78 µs at the target clock on a nominal two-second window. The original model returns its class in 2,434–2,467 clocks from the final sample edge. The stair model takes 2,429–2,464. These include feature generation and CPU execution.
 
 Icarus checked 29,952 bytes in each extractor mode for each model. The Q48 live CPU also reproduced every hidden byte, score and prediction on 1,248 reconstructed windows per model. See [the sensor protocol](live-imu.md) and [the stair trade-off](stairs.md).
 
@@ -78,7 +82,7 @@ Both the generated assembly and compiled C ran two windows without another reset
 Run `make ci` and `make firmware` with the [tools described in the README](../README.md). The latter uses `riscv64-unknown-elf-gcc`. The SoC tests have distinct ROM directories. Local verification included the following checks.
 
 - Differential tests compared the baseline and both five-stage schedules with a golden instruction simulator on a directed suite and 612-step randomized stream. Bus assertions checked stalls and writes.
-- Verilator 5.006 lint passed for the selected CPU and live hierarchy. The five-stage coverage workload hit 48/52 line and 1,567/1,641 toggle points. All eight mutations were detected.
+- Verilator 5.006 lint passed for the selected CPU and live hierarchy. The five-stage coverage workload hit 48/52 line and 1,567/1,641 toggle points. All nine mutations were detected, including removal of the early SCL check.
 - Yosys checked DOT4 control alignment, reduction equivalence, packing extraction and I²C progress. [The RVFI subset](../scripts/check_rvfi.tcl) checks reset, writeback suppression and retirement order by induction. Full ISA compliance remains open.
 
 For the board builds first generate [the original and weighted model inputs](stairs.md#reproduce) and [the replay and self-test images](inference.md#reproduce). Run the following from the root in an environment with Vivado available.
@@ -101,7 +105,7 @@ The `imu` build writes `build/pynq-imu/sensor.dcp` for the two fault injections.
 
 The bundle checks timing, routing, pin assignments, DRC severity, clocks and memory inputs. It requires a complete I/O report for each image after the implementation reports and before the bitstream. It writes `build/PYNQ-Z2-Q48.zip` and `build/board-results.json`. See [the board checklist](board-start.txt). New builds can differ in bitstream timestamps and hashes.
 
-Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In the rerun with the I/O checks enabled, each of the six 4,045,564-byte configuration payloads matched its own saved pre-check build byte for byte. This comparison uses the earlier Q48-era builds on this branch. The v1.0 images remain separate.
+Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In [PR #15](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/b7640ccdf13f8c1f28cdd7f5c46e7a435f76dc64/docs/board-results.json), adding I/O checks preserved all six 4,045,564-byte configuration payloads byte for byte. The subsequent clock-stretch fix changed the sensor diagnostic and both live images. Those three were rebuilt. Fast replay, self-test and energy retain their verified PR #15 files. All ROM input hashes match PR #15.
 
 For a vectorless test run `vivado -mode batch -source scripts/vivado_power.tcl -tclargs build/probe-dual/routed.dcp none build/probe-dual/power.rpt`. The script also accepts SAIF input. The local test used Vivado default switching activity. [Board energy](energy.md) requires a physical measurement.
 

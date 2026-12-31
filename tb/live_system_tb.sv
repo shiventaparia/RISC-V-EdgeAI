@@ -148,7 +148,9 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
                 // Set up bit seven before the first delayed rising edge.
                 fork
                     begin
-                        repeat(7*Q) @(negedge clk);
+                        // At the board ratio release just before a sample
+                        // tick, where the old controller cut SCL high short.
+                        repeat(NOMINAL ? (7*Q - Q/10) : 7*Q) @(negedge clk);
                         stretch=0;
                     end
                     send(bytes[119:112],0);
@@ -193,9 +195,9 @@ module live_system_tb #(parameter VECTORS=48, parameter NOMINAL=0);
         reset=0;
         if (NOMINAL) begin
             configure();
-            burst(samples[320],1,0);
+            burst(samples[320],1,1);
             burst(samples[321],1,0);
-            $display("NOMINAL PASS: 100 MHz clock, SCL high/low limits, poll period %0d",bus_period);
+            $display("NOMINAL PASS: 100 MHz clock, stretched and normal SCL limits, poll period %0d",bus_period);
             $finish;
         end
         // Check hung clock, nine-clock bus recovery, NACK and ID/config checks.

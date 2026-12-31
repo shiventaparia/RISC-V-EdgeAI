@@ -66,11 +66,27 @@ MUTANTS = [
         "budget <= budget;",
         "i2c_formal",
     ),
+    (
+        "i2c_late_release",
+        "rtl/imu_i2c.sv",
+        "wire high_ready = scl && (QUARTER < 4 || high_seen);",
+        "wire high_ready = scl;",
+        "i2c_timing",
+    ),
 ]
 
 
 def run_check(kind: str, cwd: Path) -> bool:
     rtl = sorted(str(p.relative_to(cwd)) for p in (cwd / "rtl").glob("*.sv"))
+    if kind == "i2c_timing":
+        subprocess.run(["iverilog", "-g2012", "-s", "imu_i2c_timing_tb", "-o", "build/timing",
+                        "rtl/imu_i2c.sv", "tb/imu_i2c_timing_tb.sv"], cwd=cwd,
+                       timeout=30, check=True)
+        result = subprocess.run(["vvp", "build/timing"], cwd=cwd, capture_output=True,
+                                text=True, timeout=120)
+        if result.returncode and "SCL high or STOP setup below 4 us" not in result.stdout + result.stderr:
+            raise RuntimeError(result.stdout + result.stderr)
+        return result.returncode == 0
     if kind == "diff_pipe5_overlap":
         bin_path = cwd / "build" / "mut_diff"
         c1 = subprocess.run(
