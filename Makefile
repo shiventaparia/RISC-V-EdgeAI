@@ -25,7 +25,9 @@ diff:
 	$(VVP) build/diff_p5_ov
 
 profile:
+	$(PYTHON) scripts/har_image.py
 	$(PYTHON) scripts/profile_har.py fixture
+	$(PYTHON) scripts/check_selftest.py fixture
 	$(PYTHON) scripts/compare_har.py fixture
 
 live:

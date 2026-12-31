@@ -53,7 +53,11 @@ def measure(source, destination, count, reuse, overlap=0, fast_fetch=0):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset", choices=["fixture", "bandx", "full"])
+    parser.add_argument("--sweep-selftest", action="store_true",
+                        help="Corrupt each of the 132 self-test reference words in turn")
     args = parser.parse_args()
+    if args.sweep_selftest and args.dataset == "full":
+        parser.error("The board self-test uses the 12-window fixture or bandx image")
     source = ROOT / "build" / ("bandx/full" if args.dataset == "full" else args.dataset)
     output = ROOT / "build/profile" / args.dataset
     words = (source / "tests.hex").read_text().splitlines()
@@ -69,7 +73,8 @@ def main():
         simulate("energy_tb", cwd=output / "fast",
                  EXPECTED=8+(int(words[16],16)), PER_RUN=fast[0]["cycles"]+2)
         prepare_selftest(source, output / "selftest")
-        simulate("board_selftest_tb", cwd=output / "selftest")
+        simulate("board_selftest_tb", cwd=output / "selftest",
+                 SWEEP=int(args.sweep_selftest), timeout=300 if args.sweep_selftest else 60)
     for a, b, c, d in zip(old, new, overlapped, fast):
         if b["cycles"] >= a["cycles"] or a["retired"] - b["retired"] != 110:
             raise AssertionError(f"Firmware regression at window {a['window']}")
