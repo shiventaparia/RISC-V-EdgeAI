@@ -173,11 +173,11 @@
   },
   "selftest": {
     "top": "pynq_z2",
-    "routed_nets": 1660,
-    "setup_ns": 1.175,
-    "hold_ns": 0.098,
-    "luts": 1098,
-    "registers": 421,
+    "routed_nets": 1765,
+    "setup_ns": 1.78,
+    "hold_ns": 0.094,
+    "luts": 1156,
+    "registers": 486,
     "dsp": 4,
     "bram_tiles": 0.5,
     "warnings": [
@@ -188,20 +188,20 @@
     ],
     "synchronizer_links": {
       "startup 1": {
-        "setup_ns": 9.227,
-        "hold_ns": 0.131
+        "setup_ns": 9.205,
+        "hold_ns": 0.16
       },
       "startup 2": {
-        "setup_ns": 8.89,
-        "hold_ns": 0.23
+        "setup_ns": 8.868,
+        "hold_ns": 0.267
       },
       "startup 3": {
-        "setup_ns": 8.7,
-        "hold_ns": 0.32
+        "setup_ns": 8.595,
+        "hold_ns": 0.457
       }
     },
-    "bitstream_sha256": "3125644b827e6d17c0630aa5efc48a326201e62001de46ef87d568c9f309c60e",
-    "configuration_sha256": "9c42af66dcc69f73c776f052d1e09a463b3df063e20153833d846661125cebdd",
+    "bitstream_sha256": "773d04f02527696a153654d9495bdbc1a78e7f8084660478d04b9b3592c0f32d",
+    "configuration_sha256": "aa2010f672dcaec15451812362bf742faa22c97acb2373912014b89ebc0e2ff4",
     "input_sha256": {
       "data.hex": "956950edb6c25d134f3d0d2d9a2e927979b0fb7908276fbaa6fcea1862210d1f",
       "program.hex": "28372ba6f7e4d2288dd2ef79885c901a0ecc7929823d44e301da0d20828624ed"

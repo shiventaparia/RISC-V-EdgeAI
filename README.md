@@ -53,6 +53,8 @@ The hardware extractor matched all 29,952 expected feature bytes per model on re
 
 ## Engineering upgrades
 
+The [board self-test](docs/inference.md#board-self-test) used to show success after a single flipped branch bit skipped 11 of 12 windows. The FPGA now checks all 132 output pairs independently of the firmware and flags a hung boot after 32,768 clocks. Run `make profile` to exercise the synthetic diagnostic in RTL and coarse Yosys simulation.
+
 The current live classifier uses **0.5 BRAM tiles**, down from 11 in v1.0, for 445 extra LUTs and 678 additional clocks per window. Both Q48 models routed at 100 MHz with +1.096 ns setup and +0.095 ns hold slack. The linked v1.0 release preserves the earlier implementation.
 
 A [clock-stretch timing sweep](docs/live-imu.md#clock-stretching-at-the-board-clock-ratio) found short SCL pulses that passed the original functional tests. After the fix, the shortest simulated high interval rose from 2.529 to 4.389 µs. Run `make i2c-timing` to compare 502 transactions in RTL and the generic synthesized netlist.

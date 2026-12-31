@@ -15,7 +15,8 @@ Vivado 2022.2, xc7z020clg400-1, 100 MHz. The table describes complete PL images.
 | Original model, Q48 | 2,564 | 1,661 | 6 | 0.5 | +1.096 / +0.095 | 4,224 |
 | Stair-weighted model, Q48 | 2,564 | 1,661 | 6 | 0.5 | +1.096 / +0.095 | 4,224 |
 | Fast replay | 1,031 | 413 | 4 | 0.5 | +1.187 / +0.050 | 1,621 |
-| Firmware self-test | 1,098 | 421 | 4 | 0.5 | +1.175 / +0.098 | 1,660 |
+| PR #16 self-test reference | 1,098 | 421 | 4 | 0.5 | +1.175 / +0.098 | 1,660 |
+| Hardware-monitored self-test | 1,156 | 486 | 4 | 0.5 | +1.780 / +0.094 | 1,765 |
 | Energy experiment | 1,125 | 467 | 4 | 0.5 | +1.408 / +0.072 | 1,756 |
 
 The [late-release fix](live-imu.md#clock-stretching-at-the-board-clock-ratio) adds one flip-flop per sensor design. The sensor diagnostic lost 0.241 ns of setup margin and 0.069 ns of hold margin. The two live routes gained 0.187 ns of setup margin. Placement and routing can change between builds, so these differences describe the specific builds above.
@@ -26,7 +27,7 @@ The constraints exclude BTN0 and the open-drain sensor pins from synchronous inp
 
 In the routed netlist, BTN0 and PLL lock must feed only the first of four startup registers. SCL and SDA must each feed only the first of two sampling registers. The checker traces fanout across hierarchy, requires each stage to be a flip-flop marked `ASYNC_REG` on the core clock and rejects taps before the final stage. Each adjacent pair must have zero intervening logic levels and nonnegative setup **and** hold slack. The hierarchy names are deliberate. Review this check if you rename or retime the chains.
 
-Each `board_io.rpt` records the destination stage and both slacks in ns. The three sensor-capable images each have five links. The other three images each have three. Across all 24 links the lowest setup and hold margins were +8.700 ns and +0.122 ns. These are synchronizer-only margins. The table above gives whole-design timing. See [the per-link results](board-results.json). These internal timing checks do not measure metastability, board-level signal integrity or I²C rise time.
+Each `board_io.rpt` records the destination stage and both slacks in ns. The three sensor-capable images each have five links. The other three images each have three. Across all 24 links the lowest setup and hold margins were +8.595 ns and +0.122 ns. These are synchronizer-only margins. The table above gives whole-design timing. See [the per-link results](board-results.json). These internal timing checks do not measure metastability, board-level signal integrity or I²C rise time.
 
 The [Vivado regression](../scripts/test_board_io.tcl) opens the routed sensor checkpoint twice, checking the unmodified design each time. It rejected both injected faults in Vivado 2022.2.
 
@@ -105,7 +106,7 @@ The `imu` build writes `build/pynq-imu/sensor.dcp` for the two fault injections.
 
 The bundle checks timing, routing, pin assignments, DRC severity, clocks and memory inputs. It requires a complete I/O report for each image after the implementation reports and before the bitstream. It writes `build/PYNQ-Z2-Q48.zip` and `build/board-results.json`. See [the board checklist](board-start.txt). New builds can differ in bitstream timestamps and hashes.
 
-Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In [PR #15](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/b7640ccdf13f8c1f28cdd7f5c46e7a435f76dc64/docs/board-results.json), adding I/O checks preserved all six 4,045,564-byte configuration payloads byte for byte. The subsequent clock-stretch fix changed the sensor diagnostic and both live images. Those three were rebuilt. Fast replay, self-test and energy retain their verified PR #15 files. All ROM input hashes match PR #15.
+Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In [PR #15](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/b7640ccdf13f8c1f28cdd7f5c46e7a435f76dc64/docs/board-results.json), adding I/O checks preserved all six 4,045,564-byte configuration payloads byte for byte. The subsequent clock-stretch fix changed the sensor diagnostic and both live images. The [hardware monitor](inference.md#board-self-test) required a new self-test build only. The other five images retain their exact PR #16 hashes. All ROM input hashes match PR #15.
 
 For a vectorless test run `vivado -mode batch -source scripts/vivado_power.tcl -tclargs build/probe-dual/routed.dcp none build/probe-dual/power.rpt`. The script also accepts SAIF input. The local test used Vivado default switching activity. [Board energy](energy.md) requires a physical measurement.
 
