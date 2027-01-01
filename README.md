@@ -61,6 +61,8 @@ A [clock-stretch timing sweep](docs/live-imu.md#clock-stretching-at-the-board-cl
 
 The [post-route check](docs/upgrades.md#checking-asynchronous-inputs-after-routing) caught both a bypassed sensor synchronizer and a hidden hold path in fault-injection tests. See the [build instructions](docs/upgrades.md#verification-and-reproduction) and [board checklist](docs/board-start.txt) for the six current images.
 
+Before programming, run `python3 scripts/pynq_bundle.py --verify build/PYNQ-Z2-Q48.zip` from the matching checkout. The [board checks](docs/upgrades.md#checking-the-board-bundle) caught an older self-test image whose own checksums passed. [Boot simulation](docs/upgrades.md#simulating-a-board-restart) covers PLL startup, BTN0 resets and watchdog failures. Physical PYNQ-Z2 tests are pending.
+
 See the [integration notes](docs/upgrades.md) for the Q48 feature extractor, sensor fault handling, dual-neuron DSP experiment, MMIO SoC, C firmware, formal checks, ASIC workflow and subject-level model analysis.
 
 ## Reproduce the checks
