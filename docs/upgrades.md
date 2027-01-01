@@ -98,17 +98,45 @@ done
 vivado -mode batch -source scripts/build_pynq.tcl -tclargs stairs live
 vivado -mode batch -source scripts/test_board_io.tcl
 python3 scripts/pynq_bundle.py
+python3 scripts/pynq_bundle.py --verify build/PYNQ-Z2-Q48.zip
 vivado -mode batch -source scripts/probe.tcl -tclargs dual
 vivado -mode batch -source scripts/probe.tcl -tclargs soc
 ```
 
 The `imu` build writes `build/pynq-imu/sensor.dcp` for the two fault injections. The test leaves the saved checkpoint and bitstream unchanged. CI exercises the report parser with synthetic cases. The routed checks require Vivado.
 
-The bundle checks timing, routing, pin assignments, DRC severity, clocks and memory inputs. It requires a complete I/O report for each image after the implementation reports and before the bitstream. It writes `build/PYNQ-Z2-Q48.zip` and `build/board-results.json`. See [the board checklist](board-start.txt). New builds can differ in bitstream timestamps and hashes.
+### Checking the board bundle
+
+An old build directory paired the PR #17 instructions with the PR #16 self-test image. The firmware hashes, top module, timing checks and ZIP checksums all passed. The old design used 1,098 LUTs and lacked the 132-comparison monitor in the reviewed 1,156-LUT design. Checking the FPGA configuration against the repository caught the mismatch.
+
+Run `python3 scripts/pynq_bundle.py --verify PATH` from a trusted checkout for the intended revision. Supply the ZIP or a fresh extraction before editing `bench-log.csv`. Python checks 65 file checksums, parses all six bitstreams and report sets, and compares configuration hashes, implementation results and reported ROM hashes to [the reviewed results](board-results.json). No Vivado installation or local builds are needed. Record the printed full-file SHA-256 for each image you use. Verification depends on the checkout and cannot authenticate its origin.
+
+Packaging also compares the actual ROM inputs and checks the order of implementation reports, I/O checks and bitstream generation. It reopens and verifies the staged ZIP before replacing `build/PYNQ-Z2-Q48.zip` and writes `build/board-results.json`. If a deliberate design change fails the comparison, run `python3 scripts/pynq_bundle.py --candidate`. Review `build/board-results.candidate.json` against the prior results, RTL, ROMs and routed reports before updating the reference in a PR. This command leaves the ZIP and reference untouched. See [the board checklist](board-start.txt).
+
+All six designs rebuilt with Vivado 2022.2 from commit `850239f` matched their reviewed configuration bytes, ROM hashes and reported metrics. The full-file hashes changed with the Vivado headers. Both injected I/O faults were rejected on the fresh sensor checkpoint.
 
 Use `bitstream_sha256` to identify the exact file. The separate `configuration_sha256` covers only field `e` of the Vivado bitstream, excluding the metadata header. In [PR #15](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/b7640ccdf13f8c1f28cdd7f5c46e7a435f76dc64/docs/board-results.json), adding I/O checks preserved all six 4,045,564-byte configuration payloads byte for byte. The subsequent clock-stretch fix changed the sensor diagnostic and both live images. The [hardware monitor](inference.md#board-self-test) required a new self-test build only. The other five images retain their exact PR #16 hashes. All ROM input hashes match PR #15.
 
 For a vectorless test run `vivado -mode batch -source scripts/vivado_power.tcl -tclargs build/probe-dual/routed.dcp none build/probe-dual/power.rpt`. The script also accepts SAIF input. The local test used Vivado default switching activity. [Board energy](energy.md) requires a physical measurement.
+
+### Simulating a board restart
+
+After generating the BandX replay and self-test ROMs, run the following with Icarus and a local Vivado 2022.2 installation. Substitute your installation directory or set `XILINX_VIVADO` and omit `--vivado`.
+
+```sh
+python3 scripts/check_pynq_boot.py --vivado /mnt/c/Vivado/2022.2
+```
+
+The [testbench](../tb/pynq_boot_tb.sv) drives the 125 MHz input and BTN0 on `pynq_z2` using Xilinx PLL and buffer models. It checks the 10 ns core period, reset at lock, four-stage button response and stable LED outputs. Each run resets after completion, interrupts another boot and checks the result again. Counts start after reset release.
+
+| BandX case | LD3 through LD0 | Simulated clocks |
+|---|---|---:|
+| Fast replay | `1000` | 1,287 |
+| All 132 self-test comparisons | `1110` | 17,687 |
+| Exit after one record | `1111` | 1,480 |
+| Watchdog on infinite loop | `1111` | 32,768 |
+
+The script edits temporary ROM copies for the two firmware faults. With BTN0 disconnected, the bench must fail specifically at reset assertion. These are functional RTL simulations. They do not measure routed delays, physical lock time, button bounce or operation on a board.
 
 ## ASIC development workflow
 

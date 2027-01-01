@@ -1,7 +1,11 @@
 RISC-V-EdgeAI / PYNQ-Z2 / Vivado 2022.2 / Q48 builds
 
 Simulation and routing have been checked. Physical operation is pending.
-Check SHA256SUMS.txt and read docs/live-imu.md before connecting the sensor.
+Before editing bench-log.csv, run this from the matching repository checkout
+with the path to this fresh extraction or the ZIP (Python 3, no Vivado needed).
+  python3 scripts/pynq_bundle.py --verify /path/to/PYNQ-Z2-Q48.zip
+Expect 6 configurations and 65 checksums. Stop on a mismatch. Save the printed
+har.bit hash for the bench log. Read docs/live-imu.md before wiring the sensor.
 The report headers omit local workstation names and project paths.
 Read the DRC warnings, including ZPS7-1 and DSP pipeline recommendations.
 Program one har.bit at a time, targeting the XC7Z020 in Vivado Hardware Manager.
