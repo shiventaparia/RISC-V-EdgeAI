@@ -20,6 +20,8 @@ jobs:
         run: make diff
       - name: Compare classifier cycles and outputs on the synthetic fixture
         run: python3 scripts/profile_har.py fixture
+      - name: Check normal, shortened and hung self-test boots in RTL and coarse synthesis
+        run: python3 scripts/check_selftest.py fixture
       - name: Compare RV32I, single lane, DOT2, DOT4 and accumulation
         run: python3 scripts/compare_har.py fixture
       - name: Check sensor schema, zero-BRAM extractor, repeated CPU runs and I2C fault recovery

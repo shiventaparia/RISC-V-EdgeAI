@@ -29,7 +29,7 @@ With Python 3, Icarus and Yosys on the path, run the deterministic checks from t
 
 ```sh
 python3 scripts/regress.py
-python3 scripts/profile_har.py fixture
+make profile
 yosys -c scripts/check_overlap.tcl
 yosys -q scripts/portable.ys
 ```
@@ -45,9 +45,37 @@ The first command prepares the single-window and diagnostic builds using the 12-
 
 ## Board self-test
 
-The separate diagnostic image boots the CPU into an 86-instruction program. It visits the first two held-out windows from each of the six true activity classes. Test records occupy 816 bytes starting at byte 640 in a 2 KiB RAM. Each record contains six input words followed by four packed hidden words, six scores and the predicted class. After each inference the program reads all eleven output words back from the scratch buffer and compares them with the reference. The first mismatch raises an ECALL fault. Only a successful final comparison allows the program to write completion code 6 and halt normally.
+The separate diagnostic image boots the CPU into an 86-instruction program. It visits the first two held-out windows from each of the six true activity classes. Test records occupy 816 bytes starting at byte 640 in a 2 KiB RAM. Each record contains six input words followed by four packed hidden words, six scores and the predicted class. After each inference the program reads all eleven output words back from the scratch buffer and compares them with the reference. The first mismatch raises an ECALL fault. The program ends by writing completion code 6 and halting normally.
+
+### A false pass after just one window
+
+On the [PR #16 baseline](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/efe742d635dedcd663324a4234c8e2c02113333e/fpga/har_system.sv), flipping bit 12 of instruction word 81 changed the outer loop from BNE to BEQ. The CPU reached the normal completion store and EBREAK after one record. The LEDs showed success at cycle 1,480 despite 121 missing comparisons.
+
+The [hardware monitor](../fpga/har_system.sv) only exists when `SELFTEST=1`. It observes completed data transfers. Each valid class store starts a sequence of eleven alternating reads from scratch words 6–16 and the corresponding reference words. The monitor checks their addresses and 32-bit values, skipping the six input words between reference records. Completion code 6 is valid only after the last comparison at reference word 363. Extra accesses after the code invalidate the run. Firmware can still trap a mismatch itself. The LED verdict is reported on halt or timeout.
+
+| BandX simulation | Windows | Reference reads | PR #16 LEDs | Monitored LEDs |
+| --- | ---: | ---: | --- | --- |
+| Normal boot | 12 | 132 | `1110` | `1110` |
+| Skip the outer loop | 1 | 11 | `1110` | `1111` |
+| Skip the inner loop | 12 | 12 | `1110` | `1111` |
+| Compare scratch against itself | 12 | 0 | `1110` | `1111` |
+| Disable the mismatch branch and flip the final reference bit | 12 | 132 | `1110` | `1111` |
+| Loop at the reset vector | 0 | 0 | `0000` at 40,000 clocks | `1111` at 32,768 clocks |
+
+The watchdog counts elapsed clocks even when instruction fetch continues. It latches failure after 327.68 µs at 100 MHz. In simulation, restoring the stalled program let all 12 windows finish but left the error visible until reset. A stopped clock cannot advance the watchdog. This monitor checks a specific memory protocol, shares RAM with the CPU and cannot rule out common-mode errors or prove that every instruction executed.
 
 The [self-test bench](../tb/board_selftest_tb.sv) independently checked 1,440 DOT4 issues and 132 comparisons. The BandX run displayed success after 17,687 simulated cycles. Injecting a one-bit error into a hidden word in record 1, a score in record 6 or the prediction in record 12 produced the expected fault at the exact comparison. Another run after reset passed. These are simulation results.
+
+After generating the 12-window BandX inputs, run the extended check from the repository root.
+
+```sh
+python3 scripts/profile_har.py bandx --sweep-selftest
+python3 scripts/check_selftest.py bandx
+```
+
+The sweep disabled the mismatch branch and flipped bit zero of each of the 132 reference words in a separate boot. Hardware rejected all 132 cases even though firmware still stored 6 and halted without a fault. This sweep covers one bit position per reference word. The [external LED bench](../tb/selftest_led_tb.sv) runs without internal probes. Normal, shortened and hung programs were separately elaborated in RTL and coarse Yosys logic. Both simulations agreed on `1110` at 17,687 clocks, `1111` at 1,480 and `1111` at 32,768 respectively. These are functional simulations without routing delays.
+
+### Building the board images
 
 From Vivado 2022.2, run the following after the 12-window BandX profiling step.
 
@@ -67,6 +95,10 @@ The build scripts do not program the board. Use the [JTAG and clock checklist](p
 Hold BTN0 to reset, then release it to repeat. The LEDs should clear during reset. A persistent dark display is inconclusive. Check the reference clock and reset and investigate any hang. Neither image receives a live sensor stream.
 
 ## Implementation results
+
+The [current self-test](board-results.json) routed at 100 MHz with +1.780 ns setup and +0.094 ns hold slack. It uses 1,156 LUTs, 486 registers, four DSPs and half a BRAM tile. Compared with [PR #16](https://github.com/shiventaparia/RISC-V-EdgeAI/blob/efe742d635dedcd663324a4234c8e2c02113333e/docs/board-results.json), the hardware check costs 58 LUTs and 65 registers. Program and data hashes are unchanged. All 1,765 routable nets were routed. Physical board testing is pending.
+
+### Earlier reference builds
 
 [Selected Vivado results and image checksums](inference-reports.txt) record the critical paths and the exact files used in these runs.
 

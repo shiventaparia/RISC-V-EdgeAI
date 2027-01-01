@@ -7,8 +7,10 @@ Read the DRC warnings, including ZPS7-1 and DSP pipeline recommendations.
 Program one har.bit at a time, targeting the XC7Z020 in Vivado Hardware Manager.
 Use volatile JTAG programming only. Do not program flash. BTN0 restarts the design.
 
-1. Without a sensor, try selftest/har.bit. 1110 indicates completion of the
-   twelve-case firmware check. 1111 indicates failure. See docs/inference.md.
+1. Without a sensor, try selftest/har.bit. 1110 means the twelve-case
+   diagnostic completed and the FPGA checked 132 pairs. 1111 means a
+   mismatch, execution error or timeout. Hold BTN0 to clear the LEDs and
+   release to repeat. A dark display is inconclusive. See docs/inference.md.
 2. fast/har.bit replays one prerecorded window. Expected LED code is 1000.
 3. Power off before rewiring. Check the 3.3 V MPU6050 breakout and Pmod B
    orientation using docs/live-imu.md. Run sensor/har.bit first. Look for

@@ -59,6 +59,75 @@ module har_system #(
         for (integer i=0; i<4; i=i+1)
             if (wr_en[i]) ram[wr_addr][i*8 +: 8] <= wr_data[i*8 +: 8];
     end
+
+    // A store of 6 followed by EBREAK is insufficient evidence of a pass.
+    // Observe accepted RAM transfers independently of the firmware branches.
+    // The regular replay, live and energy images do not instantiate this logic.
+    wire reject_selftest;
+    if (SELFTEST) begin : selftest_guard
+        localparam [2:0] INFER=0, SCRATCH=1, GOLDEN=2, FINISH=3, PASS=4, FAIL=5;
+        // Word addresses from har_image.py: 12 records of 17 words from
+        // byte 640, each with 6 inputs followed by 11 expected results.
+        localparam [8:0] FIRST_REF=166, LAST_REF=363;
+        logic [2:0] state;
+        logic [4:0] actual_word;
+        logic [8:0] reference_word;
+        logic [31:0] observed;
+        logic [14:0] age;
+        logic expired;
+        wire deadline = !halted && &age;
+        wire [8:0] word_addr = addr[10:2];
+        wire store = |strobe;
+
+        // Report on halt so firmware can still trap a bad comparison itself.
+        // A running CPU has 32768 clocks from reset release, even if the
+        // bus makes progress. A late completion cannot clear a timeout.
+        assign reject_selftest = expired || deadline || (halted && state != PASS);
+        always_ff @(posedge clk) begin
+            if (reset) begin
+                age <= 0;
+                expired <= 0;
+                state <= INFER;
+                actual_word <= 6;
+                reference_word <= FIRST_REF;
+            end else begin
+                if (!halted && !expired) begin
+                    age <= age + 1'b1;
+                    if (deadline) expired <= 1;
+                end
+                if (valid && d_ready) case (state)
+                    INFER: if (store) begin
+                        if (word_addr < 6 || word_addr > 16) state <= FAIL;
+                        else if (word_addr == 16)
+                            state <= (strobe == 15 && wd < 6) ? SCRATCH : FAIL;
+                    end
+                    SCRATCH: begin
+                        observed <= data;
+                        state <= (!store && word_addr == {4'b0,actual_word}) ? GOLDEN : FAIL;
+                    end
+                    GOLDEN: begin
+                        if (store || word_addr != reference_word || data != observed)
+                            state <= FAIL;
+                        else if (actual_word == 16) begin
+                            actual_word <= 6;
+                            // Skip the next record's six input words.
+                            reference_word <= reference_word + 9'd7;
+                            state <= reference_word == LAST_REF ? FINISH : INFER;
+                        end else begin
+                            actual_word <= actual_word + 1'b1;
+                            reference_word <= reference_word + 1'b1;
+                            state <= SCRATCH;
+                        end
+                    end
+                    FINISH: state <= (word_addr == 16 && strobe == 15 && wd == 6) ? PASS : FAIL;
+                    default: state <= FAIL; // Sticky failure or extra access after completion.
+                endcase
+            end
+        end
+    end else begin : no_selftest_guard
+        assign reject_selftest = 1'b0;
+    end
+
     always_ff @(posedge clk) begin
         if (reset) begin
             d_ready <= 0;
@@ -74,7 +143,7 @@ module har_system #(
                 prediction <= wd[2:0];
                 complete <= SELFTEST ? wd == 6 : wd < 6;
             end
-            if (error || fault || (halted && !complete)) led <= 4'hf;
+            if (error || fault || reject_selftest || (halted && !complete)) led <= 4'hf;
             else if (halted) led <= {1'b1, prediction};
         end
     end
