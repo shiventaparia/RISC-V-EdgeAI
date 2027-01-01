@@ -28,7 +28,7 @@ module imu_i2c #(
         SETUP=4, RISE=5, SAMPLE=6, FALL=7, RESTART=8, RE_RISE=9,
         RE_HIGH=10, RE_START=11, STOP_LOW=12, STOP_RISE=13, STOP_HIGH=14,
         RELEASE=15, CHECK=16, CLEAR_LOW=17, CLEAR_RISE=18, CLEAR_HIGH=19,
-        CLEAR_FALL=20, RE_GUARD=21;
+        CLEAR_FALL=20, RE_GUARD=21, FREE_GUARD=22, FREE_SETUP=23;
     localparam [2:0] ADDRESS=0, POINTER=1, WRITE=2, READ_ADDR=3, READ=4;
     logic [4:0] state;
     logic [2:0] phase;
@@ -46,7 +46,9 @@ module imu_i2c #(
     // decision tick. Allow two clocks for the synchronizer (divider starts
     // at zero). A late release retries on the next tick, with the same
     // timeout budget. At QUARTER=250 the next edge is >=4.36 us away
-    // from the early observation. RE_HIGH already has an extra RE_GUARD.
+    // from the early observation. Initial START (FREE -> FREE_GUARD ->
+    // FREE_SETUP) and repeated START (RE_HIGH -> RE_GUARD -> RE_START)
+    // require two full high quarters (>=5.0 us) to satisfy t_SU;STA >= 4.7 us.
     localparam [DIV_W-1:0] EARLY = DIV_W'(QUARTER/4 + 1);
     logic high_seen;
     always_ff @(posedge clk) begin
@@ -90,18 +92,20 @@ module imu_i2c #(
                 failed <= 1;
                 state <= IDLE;
             end else case (state)
-                FREE: if (scl) begin
-                    if (sda) begin
-                        sda_low <= 1;
-                        state <= START_HOLD;
-                    end else begin
-                        // A slave may still be in a read after a controller
-                        // reset. Clock out up to nine bits, STOP, then retry.
-                        error <= 1;
-                        scl_low <= 1;
-                        state <= CLEAR_LOW;
-                    end
-                end
+                FREE: if (scl) state <= FREE_GUARD;
+                FREE_GUARD: if (!scl) state <= FREE;
+                            else state <= FREE_SETUP;
+                FREE_SETUP: if (!scl) state <= FREE;
+                            else if (sda) begin
+                                sda_low <= 1;
+                                state <= START_HOLD;
+                            end else begin
+                                // A slave may still be in a read after a controller
+                                // reset. Clock out up to nine bits, STOP, then retry.
+                                error <= 1;
+                                scl_low <= 1;
+                                state <= CLEAR_LOW;
+                            end
                 CLEAR_LOW: state <= CLEAR_RISE;
                 CLEAR_RISE: begin scl_low <= 0; state <= CLEAR_HIGH; end
                 CLEAR_HIGH: if (high_ready) state <= CLEAR_FALL;
@@ -158,12 +162,14 @@ module imu_i2c #(
                 RESTART: begin sda_low <= 0; state <= RE_RISE; end
                 RE_RISE: begin scl_low <= 0; state <= RE_HIGH; end
                 RE_HIGH: if (scl) state <= RE_GUARD;
-                RE_GUARD: state <= RE_START;
-                RE_START: begin
-                    if (!sda) error <= 1;
-                    sda_low <= 1;
-                    state <= START_HOLD;
-                end
+                RE_GUARD: if (!scl) state <= RE_HIGH;
+                          else state <= RE_START;
+                RE_START: if (!scl) state <= RE_HIGH;
+                          else begin
+                              if (!sda) error <= 1;
+                              sda_low <= 1;
+                              state <= START_HOLD;
+                          end
                 STOP_LOW: begin sda_low <= 1; state <= STOP_RISE; end
                 STOP_RISE: begin scl_low <= 0; state <= STOP_HIGH; end
                 STOP_HIGH: if (high_ready) state <= RELEASE;
@@ -191,12 +197,14 @@ module imu_i2c #(
     always_ff @(posedge clk) begin
         past_valid <= 1;
         if (past_valid) begin
-            assert(state <= RE_GUARD);
+            assert(state <= FREE_SETUP);
             assert(divider < QUARTER);
             if (state != IDLE) begin
                 assert(budget <= TIMEOUT);
                 assert(phase <= READ && bit_no <= 8);
             end
+            if (state == FREE || state == FREE_GUARD || state == FREE_SETUP)
+                assert(!sda_low && !scl_low);
             if (state == STOP_HIGH || state == RELEASE || state == CHECK)
                 assert(!scl_low);
             if (state == CHECK || state == IDLE) assert(!sda_low && !scl_low);
@@ -212,6 +220,9 @@ module imu_i2c #(
                 if (QUARTER >= 4 && $past(budget != 0 && (!scl || !high_seen) &&
                           (state == SAMPLE || state == STOP_HIGH || state == CLEAR_HIGH)))
                     assert(state == $past(state));
+                // FREE must pass through FREE_GUARD and FREE_SETUP before pulling lines low.
+                if ($past(budget != 0 && state == FREE))
+                    assert(!sda_low && !scl_low);
                 assert(done == (state == IDLE));
                 if ($past(divider != QUARTER-1)) begin
                     assert(!done && budget == $past(budget));

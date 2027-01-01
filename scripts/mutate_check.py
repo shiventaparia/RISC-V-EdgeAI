@@ -73,6 +73,13 @@ MUTANTS = [
         "wire high_ready = scl;",
         "i2c_timing",
     ),
+    (
+        "i2c_free_early_start",
+        "rtl/imu_i2c.sv",
+        "FREE: if (scl) state <= FREE_GUARD;",
+        "FREE: if (scl) state <= FREE_SETUP;",
+        "i2c_timing",
+    ),
 ]
 
 
@@ -84,7 +91,7 @@ def run_check(kind: str, cwd: Path) -> bool:
                        timeout=30, check=True)
         result = subprocess.run(["vvp", "build/timing"], cwd=cwd, capture_output=True,
                                 text=True, timeout=120)
-        if result.returncode and "SCL high or STOP setup below 4 us" not in result.stdout + result.stderr:
+        if result.returncode and "I2C timing violation" not in result.stdout + result.stderr:
             raise RuntimeError(result.stdout + result.stderr)
         return result.returncode == 0
     if kind == "diff_pipe5_overlap":

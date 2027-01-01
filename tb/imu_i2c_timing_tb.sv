@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 // Check externally visible edges at the board ratio. A target holds SCL low
 // beyond the controller's release, then lets it rise between system clocks.
+// Also sweeps late SCL release before initial START (FREE) verifying
+// t_SU;STA >= 4.7 us and t_HD;STA >= 4.0 us (NXP UM10204 Standard-mode).
 module imu_i2c_timing_tb;
     logic clk=0, reset=1, start=0, stretch=0, stuck=0;
     always #5 clk=~clk;
@@ -14,6 +16,7 @@ module imu_i2c_timing_tb;
                 .scl_in(scl), .sda_in(sda), .scl_low(scl_low), .sda_low(sda_low));
 
     time min_data=100000, min_clear=100000, min_stop=100000;
+    time min_su_sta=100000, min_hd_sta=100000;
     integer violations=0;
     integer trace_file=0;
     string trace_path;
@@ -63,6 +66,32 @@ module imu_i2c_timing_tb;
         if (!failed || scl!==1 || sda!==1) $fatal(1,"expected error and released bus");
     endtask
 
+    // Hold SCL low before issuing start, then release at delay_ns across every
+    // phase of a 250-clock quarter to check initial START t_SU;STA and t_HD;STA.
+    task automatic start_phase(input integer delay_ns);
+        time rise, fall_sda, fall_scl, su, hd;
+        @(negedge clk);
+        stretch=1;
+        start=1;
+        @(negedge clk);
+        start=0;
+        #(delay_ns) stretch=0;
+        @(posedge scl);
+        rise=$time;
+        @(negedge sda);
+        fall_sda=$time;
+        if (scl !== 1) $fatal(1,"SCL low during START");
+        su = fall_sda - rise;
+        @(negedge scl);
+        fall_scl=$time;
+        hd = fall_scl - fall_sda;
+        if (su < min_su_sta) min_su_sta = su;
+        if (hd < min_hd_sta) min_hd_sta = hd;
+        if (su < 4700 || hd < 4000) violations = violations + 1;
+        @(posedge done);
+        if (!failed || scl!==1 || sda!==1) $fatal(1,"expected error and released bus");
+    endtask
+
     initial begin
         if ($value$plusargs("CSV=%s",trace_path)) begin
             trace_file=$fopen(trace_path,"w");
@@ -79,11 +108,16 @@ module imu_i2c_timing_tb;
             transaction(2501+10*i,1);
         end
         if (trace_file) $fclose(trace_file);
-        $display("Minimum ns: data=%0d clear=%0d STOP=%0d violations=%0d",
-                 min_data,min_clear,min_stop,violations);
-        if (violations) $fatal(1,"SCL high or STOP setup below 4 us");
-        $display("I2C TIMING PASS: 250 release phases, 502 transactions");
+        // Check initial START setup/hold across all 250 release phases after
+        // FREE has already observed SCL low on the first quarter tick.
+        for (integer i=0; i<250; i=i+1) begin
+            start_phase(2501 + 10*i);
+        end
+        $display("Minimum ns: data=%0d clear=%0d STOP=%0d t_SU_STA=%0d t_HD_STA=%0d violations=%0d",
+                 min_data,min_clear,min_stop,min_su_sta,min_hd_sta,violations);
+        if (violations) $fatal(1,"I2C timing violation (SCL high/STOP < 4 us or START setup < 4.7 us)");
+        $display("I2C TIMING PASS: 250 release phases, 502 transactions + 250 START phases");
         $finish;
     end
-    initial #50000000 $fatal(1,"timing sweep timed out");
+    initial #80000000 $fatal(1,"timing sweep timed out");
 endmodule
