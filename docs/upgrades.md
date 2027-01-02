@@ -150,6 +150,43 @@ Rerunning `python3 scripts/eval_ml_rigor.py` reproduced [the recorded metrics](m
 
 Five subject-disjoint folds over all 33 people gave 88.97% ± 2.66 percentage points and macro F1 of 0.7131 ± 0.0414. This is a separate exploratory split. The original held-out accuracy stays 78.21%. At a post-hoc logit margin of 2,000, coverage falls to 79.3% and selective accuracy reaches 86.9%. This threshold is not enabled on the board. The [metrics ledger](metrics.json) checks selected values and [the generator](../scripts/gen_visuals.py) renders the figures.
 
+## Pre-board hardening (integration/preboard-hardening)
+
+All Antigravity commits (PRs #8–#11) and Codex commits (PRs #12–#18, including `v1.0` at `c162884`, `850239f` and `5299e0d`) are verified ancestors of `origin/main` (`3f3952c`). All historical numbers above remain preserved.
+
+### Initial START setup time after late SCL release
+
+In the PR #18 `rtl/imu_i2c.sv`, `FREE` pulled `sda_low` immediately after seeing `scl == 1` on a quarter tick. If `SCL` rose just before that tick (e.g., power-up pull-up or lingering stretch), initial `START` setup `t_SU;STA` dropped to tens of nanoseconds, below the 4.7 µs Standard-mode (100 kHz) minimum.
+
+- Added `FREE_GUARD` and `FREE_SETUP` (fits inside the existing 5-bit `state` register: **0 extra FFs**), requiring two full high quarters before pulling `SDA` low for `START` or starting bus-clear clocks.
+- Added defensive `!scl` re-entry guards in `RE_GUARD` and `RE_START`, and formal assertions in `imu_i2c.sv` verifying `FREE`/`FREE_GUARD`/`FREE_SETUP` keep both lines released.
+- Extended `tb/imu_i2c_timing_tb.sv` to sweep all 250 late-release phases before initial `START` (`t_SU;STA >= 4.7 µs`, `t_HD;STA >= 4.0 µs`). Both RTL and the Yosys-synthesized netlist matched byte-for-byte: `data=4389 clear=4389 STOP=4389 t_SU_STA=5024 t_HD_STA=5000 violations=0`.
+- Added 10th mutation test (`i2c_free_early_start`) in `scripts/mutate_check.py`: **10/10 mutants killed**.
+
+### All-six board-wrapper simulation
+
+`scripts/check_pynq_boot.py` previously simulated only `pynq_z2` (`fast` and `selftest`). Added `tb/pynq_sensor_boot_tb.sv` (`pynq_imu_check` and `pynq_live`) and `tb/pynq_energy_boot_tb.sv` (`pynq_energy`), plus 1-clock synchronizer-latency verification. All six wrappers passed against installed Vivado 2022.2 `PLLE2_BASE`/`BUFG` models:
+
+- `fast` (`1000`, `1,287` clocks, open `BTN0` rejected), `selftest` (`1110`, `17,687` clocks; short `1,480` and hang `32,768` → `1111`)
+- `energy` (`T11` active = `5,156` clocks for shortened `BATCH=4`, `BTN0` resets `led` and `active`)
+- `sensor` (`pynq_imu_check`, mid-config `BTN0` reset release, stationary `001` → rotating `010`)
+- `live` / `stairs` (`pynq_live`, mid-config `BTN0` reset release, 40 BandX samples over I²C → Q48 `params.hex` → `LED=1010`)
+
+Note: generating `live`/`stairs` hex files on Windows Python produces CRLF, which fails the LF SHA-256 preflight check; generate them in WSL (`python3 scripts/live_imu.py bandx && python3 scripts/live_imu.py stairs`).
+
+### Vivado 2022.2 rebuild comparison against PR #18
+
+| Image | Config vs PR #18 | LUTs (was) | FFs (was) | Setup ns (was) | Hold ns (was) | Nets |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `sensor` | updated (`imu_i2c.sv`) | 447 (445) | 379 (379) | +2.342 (+2.261) | +0.122 (+0.053) | 823 |
+| `live` | updated (`imu_i2c.sv`) | 2,585 (2,564) | 1,661 (1,661) | +0.739 (+1.096) | +0.059 (+0.095) | 4,241 |
+| `stairs` | updated (`imu_i2c.sv`) | 2,585 (2,564) | 1,661 (1,661) | +0.739 (+1.096) | +0.059 (+0.095) | 4,241 |
+| `fast` | **byte-identical** | 1,031 (1,031) | 413 (413) | +1.187 (+1.187) | +0.050 (+0.050) | 1,621 |
+| `selftest` | **byte-identical** | 1,156 (1,156) | 486 (486) | +1.780 (+1.780) | +0.094 (+0.094) | 1,765 |
+| `energy` | **byte-identical** | 1,125 (1,125) | 467 (467) | +1.408 (+1.408) | +0.072 (+0.072) | 1,756 |
+
+All six routes completed with zero routing errors, zero unconstrained internal endpoints, and zero critical warnings. `scripts/test_board_io.tcl` rejected both injected faults on the fresh `sensor.dcp`. `docs/board-results.json` on this branch reflects the rebuilt sensor images; PR #18's exact baseline remains in the table above and on `main`.
+
 ![INT8 confusion matrix](images/confusion-matrix.svg)
 ![Accuracy by held-out subject](images/subject-accuracy.svg)
 ![Quantization and smoothing comparison](images/quantization-ablation.svg)

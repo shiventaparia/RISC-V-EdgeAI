@@ -1,10 +1,10 @@
 {
   "sensor": {
     "top": "pynq_imu_check",
-    "routed_nets": 827,
-    "setup_ns": 2.261,
-    "hold_ns": 0.053,
-    "luts": 445,
+    "routed_nets": 823,
+    "setup_ns": 2.342,
+    "hold_ns": 0.122,
+    "luts": 447,
     "registers": 379,
     "dsp": 3,
     "bram_tiles": 0.0,
@@ -21,8 +21,8 @@
         "hold_ns": 0.23
       },
       "startup 3": {
-        "setup_ns": 8.759,
-        "hold_ns": 0.304
+        "setup_ns": 8.669,
+        "hold_ns": 0.33
       },
       "scl 1": {
         "setup_ns": 9.236,
@@ -33,16 +33,16 @@
         "hold_ns": 0.122
       }
     },
-    "bitstream_sha256": "c44cb5a97de009e73bcd898606ead934bf3591e05019ddba8b18b2f2b11554e9",
-    "configuration_sha256": "afef44a8c0711f2add0207544383ff22afec55dc48c9c922c78666d9bcaf04e1",
+    "bitstream_sha256": "429d5a4190d84db34fba84f9b2727385a414eef846ba66373977b780d95a4f44",
+    "configuration_sha256": "b5ccf23cb001b5a96a4ce5b8b12949dc7aa3465a1e03c7af7be8fe8958c7f4da",
     "input_sha256": {}
   },
   "live": {
     "top": "pynq_live",
-    "routed_nets": 4224,
-    "setup_ns": 1.096,
-    "hold_ns": 0.095,
-    "luts": 2564,
+    "routed_nets": 4241,
+    "setup_ns": 0.739,
+    "hold_ns": 0.059,
+    "luts": 2585,
     "registers": 1661,
     "dsp": 6,
     "bram_tiles": 0.5,
@@ -66,20 +66,20 @@
         "hold_ns": 0.23
       },
       "startup 3": {
-        "setup_ns": 8.759,
-        "hold_ns": 0.304
+        "setup_ns": 8.669,
+        "hold_ns": 0.33
       },
       "scl 1": {
-        "setup_ns": 9.236,
-        "hold_ns": 0.122
-      },
-      "sda 1": {
         "setup_ns": 9.205,
         "hold_ns": 0.16
+      },
+      "sda 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
       }
     },
-    "bitstream_sha256": "f1bc98eca8c9724e80c06a2c7582ef17c466d054e00a4a8ea8c7c00c6eac908b",
-    "configuration_sha256": "1e9c250ff660a66c982a1b35e693bca205ac6feb100ca71c5ac9ce5b313826ae",
+    "bitstream_sha256": "c2bdc99cad0a3b2490b72c2e8b96de800543879c56cc5de0f5e5bad4d17ab269",
+    "configuration_sha256": "9c073da1b6c19f61e341668bfc0e043137aaa9ec42277cade284a8fea38d0b43",
     "input_sha256": {
       "data.hex": "bf9b85e7b3cc74e51b46f13d40d64610d07ff14a5272692283f78f226c72932f",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c",
@@ -88,10 +88,10 @@
   },
   "stairs": {
     "top": "pynq_live",
-    "routed_nets": 4224,
-    "setup_ns": 1.096,
-    "hold_ns": 0.095,
-    "luts": 2564,
+    "routed_nets": 4241,
+    "setup_ns": 0.739,
+    "hold_ns": 0.059,
+    "luts": 2585,
     "registers": 1661,
     "dsp": 6,
     "bram_tiles": 0.5,
@@ -115,20 +115,20 @@
         "hold_ns": 0.23
       },
       "startup 3": {
-        "setup_ns": 8.759,
-        "hold_ns": 0.304
+        "setup_ns": 8.669,
+        "hold_ns": 0.33
       },
       "scl 1": {
-        "setup_ns": 9.236,
-        "hold_ns": 0.122
-      },
-      "sda 1": {
         "setup_ns": 9.205,
         "hold_ns": 0.16
+      },
+      "sda 1": {
+        "setup_ns": 9.236,
+        "hold_ns": 0.122
       }
     },
-    "bitstream_sha256": "e41e7b8ced8aa4b29cdb5753927d6d7123e651ba732a5f373f0f12fd5c26f6cb",
-    "configuration_sha256": "d502e68960056f8ffef8d00ebce4016d895e443aa98a4e5da8f2dd4f2eb01617",
+    "bitstream_sha256": "aab194828bd0c1965cd8ce4ee882e74e667af6f56e4ded1e996d06d0e28521de",
+    "configuration_sha256": "40b5a5da06f613d1814000a05af89d1792247a53588f95e6dcadba241db5194d",
     "input_sha256": {
       "data.hex": "d386cc70005c9807b81ff338eb89fa78d279e7f5413ebb62a7f92cbf70a9e9de",
       "program.hex": "f552a7dda28c3663e0a6f89114eb059ac895ce0b47211b6195d6359226f5939c",
@@ -164,7 +164,7 @@
         "hold_ns": 0.304
       }
     },
-    "bitstream_sha256": "f17d2097090160b06fcc4bb2fbd489755c910d8570c8b8ab1d36a88ff05ad3c5",
+    "bitstream_sha256": "256457751283dfbe510b11184725c148305b1cefd1faa2bf6741242e13c5172d",
     "configuration_sha256": "4d7a8b1f2ae6f6221ea38e668b14d988ea2e4f567e0240d18704db0aed45644d",
     "input_sha256": {
       "data.hex": "d95ff5476f0353c7241b7fd5fe088b82c348700d74d353da538deac056b80aeb",
@@ -200,7 +200,7 @@
         "hold_ns": 0.457
       }
     },
-    "bitstream_sha256": "773d04f02527696a153654d9495bdbc1a78e7f8084660478d04b9b3592c0f32d",
+    "bitstream_sha256": "079e375c50146ae306fe5e03847d5ae0d6c8be752db3708d518413edcd479b4a",
     "configuration_sha256": "aa2010f672dcaec15451812362bf742faa22c97acb2373912014b89ebc0e2ff4",
     "input_sha256": {
       "data.hex": "956950edb6c25d134f3d0d2d9a2e927979b0fb7908276fbaa6fcea1862210d1f",
@@ -236,7 +236,7 @@
         "hold_ns": 0.304
       }
     },
-    "bitstream_sha256": "14a72477aa8b771c08aad256bc2b69699b5e9a8b36e4f90359c8e1a6f70c4aea",
+    "bitstream_sha256": "f1752c54b5e33b0aa25eef48bba651eb0887ddd46df9c9573566e30f8533a402",
     "configuration_sha256": "47592366a7cb29f9c4334187ae294d80697912ff359135212f9e84840252d04c",
     "input_sha256": {
       "data.hex": "d95ff5476f0353c7241b7fd5fe088b82c348700d74d353da538deac056b80aeb",
